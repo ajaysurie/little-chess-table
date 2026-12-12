@@ -27,6 +27,8 @@ import type { CoachPlan, Mark, Mode, ParsedIntent } from './types';
 import { createSpeaker } from './voice/speak';
 import type { Speaker, SpeakerMode } from './voice/speak';
 import { splitSentences } from './llm/checks';
+import { askModel, isSetUp } from './llm/client';
+import type { LlmAllowed, LlmRequest, LlmSettings, LlmTurn } from './llm/types';
 
 export type CoachPhase = 'idle' | 'tilesOpen' | 'listening' | 'thinking' | 'speaking' | 'resting';
 export type MicState = 'unsupported' | 'off' | 'ready' | 'blocked';
@@ -49,6 +51,8 @@ export interface CoachSnapshot {
   speak: boolean;
   /** a game is on the board (not choosing a side) */
   inGame: boolean;
+  /** optional language model settings for rewording answers */
+  llm?: LlmSettings;
 }
 
 /** The game side of the table, registered once by the game store. */
@@ -136,14 +140,17 @@ let takeKey = '';
 let takePresses = 0;
 let lastFollow: { kind: 'take' | 'hint'; intent: ParsedIntent } | null = null;
 let lastSpoken: string | null = null;
+let llmHistory: LlmTurn[] = [];
+let llmAbort: AbortController | null = null;
 
 /** Register the game side and choose the voice: real speech, the test recorder, or text only. */
-export function initCoach(opts: { host: CoachHost; voice: SpeakerMode; voiceURI?: string; rate?: number }): Speaker {
+export function initCoach(opts: { host: CoachHost; voice: SpeakerMode; voiceURI?: string; rate?: number; remoteTts?: boolean }): Speaker {
   host = opts.host;
   speaker = createSpeaker({
     mode: opts.voice,
     voiceURI: opts.voiceURI,
     rate: opts.rate,
+    remoteTts: opts.remoteTts,
     // sounds drop to 35% while Ollie speaks (5.4)
     onSpeakingChange: (speaking) => setDucked(speaking),
   });
@@ -272,15 +279,122 @@ function resetForPosition(fen: string): void {
   }
 }
 
+function abortLlm(): void {
+  if (llmAbort) {
+    llmAbort.abort();
+    llmAbort = null;
+  }
+}
+
+const PIECE_WORDS: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+
+function buildLlmRequest(
+  question: string,
+  plan: CoachPlan,
+  draft: string,
+  facts: PositionFacts,
+  mode: Mode,
+): LlmRequest {
+  const squares = new Set<string>();
+  const pieces = new Set<string>();
+  const moves = new Set<string>();
+
+  for (const t of [...facts.myDanger, ...facts.myChances]) {
+    squares.add(t.from);
+    squares.add(t.to);
+    squares.add(t.victimSquare);
+    pieces.add(PIECE_WORDS[t.attackerPiece]);
+    pieces.add(PIECE_WORDS[t.victimPiece]);
+  }
+  if (facts.best) {
+    moves.add(facts.best.san);
+    moves.add(facts.best.uci);
+  }
+  for (const a of facts.alternatives) {
+    moves.add(a.san);
+    moves.add(a.uci);
+  }
+  if (facts.lastOpponentMove) {
+    squares.add(facts.lastOpponentMove.from);
+    squares.add(facts.lastOpponentMove.to);
+    pieces.add(PIECE_WORDS[facts.lastOpponentMove.piece]);
+    if (facts.lastOpponentMove.captured) pieces.add(PIECE_WORDS[facts.lastOpponentMove.captured]);
+    moves.add(facts.lastOpponentMove.san);
+  }
+  for (const m of plan.marks) {
+    if (m.square) squares.add(m.square);
+    if (m.from) squares.add(m.from);
+    if (m.to) squares.add(m.to);
+    for (const s of m.squares ?? []) squares.add(s);
+  }
+
+  const allowed: LlmAllowed =
+    mode === 'kid'
+      ? { squares: [], pieces: [...pieces], moves: [] }
+      : { squares: [...squares], pieces: [...pieces], moves: [...moves] };
+
+  return {
+    question,
+    facts: {
+      plan: { lineId: plan.lineId, ask: Boolean(plan.ask), slots: plan.slots },
+      inCheck: facts.inCheck,
+      phase: facts.phase,
+      myDanger: facts.myDanger.slice(0, 3).map((t) => ({
+        piece: PIECE_WORDS[t.victimPiece],
+        attacker: PIECE_WORDS[t.attackerPiece],
+        kind: t.kind,
+        square: mode === 'kid' ? undefined : t.victimSquare,
+      })),
+      myChances: facts.myChances.slice(0, 3).map((t) => ({
+        piece: PIECE_WORDS[t.attackerPiece],
+        target: PIECE_WORDS[t.victimPiece],
+        kind: t.kind,
+        square: mode === 'kid' ? undefined : t.victimSquare,
+      })),
+      bestMove: mode === 'kid' ? undefined : facts.best?.san,
+    },
+    draft,
+    mode,
+    history: llmHistory.slice(-3),
+    allowed,
+    factIds: [],
+  };
+}
+
 /** Marks at once, then the line (7.5). A plan with no line keeps the question already on the card. */
-function present(plan: CoachPlan, snap: CoachSnapshot, serial: number, follow: typeof lastFollow): void {
+async function present(
+  plan: CoachPlan,
+  snap: CoachSnapshot,
+  serial: number,
+  follow: typeof lastFollow,
+  ctx?: { question: string; facts: PositionFacts },
+): Promise<void> {
   if (serial !== answerSerial) return;
   const st = useCoach.getState();
-  const text = render(plan.lineId, snap.mode, { ...plan.slots, name: snap.playerName });
+  const draft = render(plan.lineId, snap.mode, { ...plan.slots, name: snap.playerName });
   const followUp: FollowUpView | null = plan.followUp === 'show-me' ? { label: 'Show me' } : null;
   lastFollow = followUp ? follow : null;
   useCoach.setState({ marks: plan.marks, followUp });
-  if (text) {
+  if (draft) {
+    let text = draft;
+    if (ctx && snap.llm && isSetUp(snap.llm)) {
+      abortLlm();
+      const controller = new AbortController();
+      llmAbort = controller;
+      const reply = await askModel(buildLlmRequest(ctx.question, plan, draft, ctx.facts, snap.mode), snap.llm, {
+        mode: snap.mode,
+        signal: controller.signal,
+      });
+      if (llmAbort === controller) llmAbort = null;
+      if (serial !== answerSerial) return;
+      if (reply?.say) {
+        text = reply.say.replace(/\{name\}/gi, snap.playerName.trim()).replace(/\s{2,}/g, ' ').trim() || draft;
+      }
+    }
+    if (ctx) {
+      llmHistory.push({ q: ctx.question, a: text });
+      if (llmHistory.length > 6) llmHistory.splice(0, llmHistory.length - 6);
+    }
     if (plan.ask) hintQuestion = text;
     showLine(text, snap.mode, { persist: false, speak: snap.speak });
     return;
@@ -301,6 +415,7 @@ async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?
   const snap = snapshot();
   if (!snap) return;
   const serial = ++answerSerial;
+  abortLlm();
   clearTimers();
   speaker.stop();
   ++speechSerial;
@@ -337,13 +452,14 @@ async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?
     return;
   }
 
+  const askedText = opts.question || parsed.text || parsed.intent.toLowerCase();
   let plan: CoachPlan;
   try {
     if (parsed.intent === 'HINT') {
       const next = nextHint(hint, facts, snap.mode, { oppName: snap.oppName, level: snap.level, secret: opts.secret });
       hint = next.state;
       plan = next.plan;
-      present(plan, snap, serial, { kind: 'hint', intent: parsed });
+      await present(plan, snap, serial, { kind: 'hint', intent: parsed }, { question: askedText, facts });
       return;
     }
     if (parsed.intent === 'TAKE') takePresses = opts.pressCount ?? takePresses + 1;
@@ -368,7 +484,7 @@ async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?
     const demo = explainDemo(parsed.topic, facts.fen, facts.player, facts.motifs);
     if (demo) host?.startDemo(demo);
   }
-  present(plan, snap, serial, { kind: 'take', intent: parsed });
+  await present(plan, snap, serial, { kind: 'take', intent: parsed }, { question: askedText, facts });
 }
 
 export const useCoach = create<CoachState>()((set, get) => ({
@@ -485,6 +601,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
   close() {
     ++answerSerial;
     ++speechSerial;
+    abortLlm();
     clearTimers();
     pendingSpeech = null;
     speaker.stop();
@@ -500,10 +617,12 @@ function pieceAt(fen: string, sq: Square): PieceSymbol | undefined {
 
 /** For tests: forget the ladder, the press counts and the last line (a new session). */
 export function resetCoachSession(): void {
+  abortLlm();
   hint = undefined;
   hintQuestion = null;
   takeKey = '';
   takePresses = 0;
   lastFollow = null;
   lastSpoken = null;
+  llmHistory = [];
 }

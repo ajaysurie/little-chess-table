@@ -27,7 +27,7 @@ export interface CornerSettings {
 }
 
 export type MicState = 'unsupported' | 'off' | 'ready' | 'blocked';
-export type CornerProvider = 'none' | 'anthropic' | 'openai' | 'gemini' | 'custom';
+export type CornerProvider = 'none' | 'builtin' | 'anthropic' | 'openai' | 'gemini' | 'custom';
 
 export interface VoiceOption {
   voiceURI: string;
@@ -86,7 +86,8 @@ export interface CornerProps {
 }
 
 const PROVIDERS: { value: CornerProvider; label: string }[] = [
-  { value: 'none', label: 'None' },
+  { value: 'builtin', label: 'Built-in (Ollie AI)' },
+  { value: 'none', label: 'Off (offline only)' },
   { value: 'anthropic', label: 'Anthropic' },
   { value: 'openai', label: 'OpenAI' },
   { value: 'gemini', label: 'Google Gemini' },
@@ -167,7 +168,7 @@ export function Corner(p: CornerProps) {
                     value={p.voice.voiceURI ?? ''}
                     onChange={(e) => p.onVoice({ voiceURI: e.target.value || undefined })}
                   >
-                    <option value="">Best voice on this iPad</option>
+                    <option value="">Ollie's natural voice (default)</option>
                     {p.voices.map((v) => (
                       <option key={v.voiceURI} value={v.voiceURI}>
                         {v.name} ({v.lang})
@@ -222,45 +223,51 @@ export function Corner(p: CornerProps) {
             </label>
             {p.llm.provider !== 'none' && (
               <>
-                {p.llm.provider === 'custom' && (
-                  <label className="corner-field">
-                    <span className="corner-field-label">Address</span>
-                    <input
-                      className="text-input"
-                      type="url"
-                      inputMode="url"
-                      placeholder="https://..."
-                      value={p.llm.url ?? ''}
-                      autoComplete="off"
-                      spellCheck={false}
-                      onChange={(e) => p.onLlm({ url: e.target.value })}
-                    />
-                  </label>
+                {p.llm.provider === 'builtin' ? (
+                  <p className="note">Uses this site's built-in coach when online, and falls back to offline lines automatically.</p>
+                ) : (
+                  <>
+                    {p.llm.provider === 'custom' && (
+                      <label className="corner-field">
+                        <span className="corner-field-label">Address</span>
+                        <input
+                          className="text-input"
+                          type="url"
+                          inputMode="url"
+                          placeholder="https://..."
+                          value={p.llm.url ?? ''}
+                          autoComplete="off"
+                          spellCheck={false}
+                          onChange={(e) => p.onLlm({ url: e.target.value })}
+                        />
+                      </label>
+                    )}
+                    <label className="corner-field">
+                      <span className="corner-field-label">Key</span>
+                      <input
+                        className="text-input"
+                        type="password"
+                        value={p.llm.key ?? ''}
+                        autoComplete="off"
+                        spellCheck={false}
+                        onChange={(e) => p.onLlm({ key: e.target.value })}
+                      />
+                    </label>
+                    <p className="note">Use a key with a low spending limit. Anyone holding this device can use it.</p>
+                    <label className="corner-field">
+                      <span className="corner-field-label">Model</span>
+                      <input
+                        className="text-input"
+                        type="text"
+                        placeholder={p.defaultModels?.[p.llm.provider] ?? ''}
+                        value={p.llm.model ?? ''}
+                        autoComplete="off"
+                        spellCheck={false}
+                        onChange={(e) => p.onLlm({ model: e.target.value })}
+                      />
+                    </label>
+                  </>
                 )}
-                <label className="corner-field">
-                  <span className="corner-field-label">Key</span>
-                  <input
-                    className="text-input"
-                    type="password"
-                    value={p.llm.key ?? ''}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(e) => p.onLlm({ key: e.target.value })}
-                  />
-                </label>
-                <p className="note">Use a key with a low spending limit. Anyone holding this iPad can use it.</p>
-                <label className="corner-field">
-                  <span className="corner-field-label">Model</span>
-                  <input
-                    className="text-input"
-                    type="text"
-                    placeholder={p.defaultModels?.[p.llm.provider] ?? ''}
-                    value={p.llm.model ?? ''}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(e) => p.onLlm({ model: e.target.value })}
-                  />
-                </label>
                 <div className="test-row">
                   <Pressable className="small-button" disabled={p.llmTest.state === 'testing'} onPress={p.onTestLlm} testId="llm-test">
                     {p.llmTest.state === 'testing' ? 'Testing' : 'Test'}

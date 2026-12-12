@@ -102,6 +102,7 @@ function testLlm(): void {
 }
 
 const DEFAULT_MODELS = {
+  builtin: defaultModel('builtin'),
   anthropic: defaultModel('anthropic'),
   openai: defaultModel('openai'),
   gemini: defaultModel('gemini'),

@@ -50,6 +50,8 @@ export interface SpeakerOptions {
   voiceURI?: string;
   /** the corner's speed setting, multiplied into the mode's rate (default 1) */
   rate?: number;
+  /** try same-origin /api/speak (natural neural voice) when no specific browser voice is chosen */
+  remoteTts?: boolean;
   /** told when speaking starts and stops, so sounds can drop to 35% */
   onSpeakingChange?: (speaking: boolean) => void;
   /** defaults to window.speechSynthesis */
@@ -91,6 +93,12 @@ export const SAMPLE_LINE = 'Hello, I am Ollie. Shall we look at the board togeth
 
 const PREFERRED_NAMES = new Set(['ava', 'zoe', 'samantha', 'serena', 'karen', 'moira']);
 const SPOKEN_KEPT = 500;
+const REMOTE_TTS_URL = '/api/speak';
+const REMOTE_TTS_CACHE = 'lct-tts-v1';
+const REMOTE_TTS_TIMEOUT_MS = 5000;
+const REMOTE_TTS_MEM_MAX = 80;
+// 1-sample silent WAV used to unlock HTMLAudioElement inside the first iOS/iPad touch gesture.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 /**
  * The 7.4 score: Premium, Enhanced or Natural +3, on the device +2, a known good name +1. Apple can carry
@@ -132,6 +140,12 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
   const synth = mode === 'real' ? (options.synth ?? browser.synth) : undefined;
   const Utterance = mode === 'real' ? (options.Utterance ?? browser.Utterance) : undefined;
   const spoken: string[] = [];
+  const remoteEnabled = mode === 'real' && Boolean(options.remoteTts);
+  const remoteMem = new Map<string, Blob>();
+  let remoteUnavailable = false;
+  let remoteAudio: HTMLAudioElement | null = null;
+  let remoteObjectUrl: string | null = null;
+  let remoteAbort: AbortController | null = null;
   let voiceURI = options.voiceURI;
   let rateScale = clampRate(options.rate ?? 1);
   let current: Run | null = null;
@@ -192,7 +206,34 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
     return run;
   }
 
+  function stopRemote(): void {
+    if (remoteAbort) {
+      remoteAbort.abort();
+      remoteAbort = null;
+    }
+    if (remoteAudio) {
+      try {
+        remoteAudio.onended = null;
+        remoteAudio.onerror = null;
+        remoteAudio.ontimeupdate = null;
+        remoteAudio.pause();
+        remoteAudio.currentTime = 0;
+      } catch {
+        // already stopped
+      }
+    }
+    if (remoteObjectUrl) {
+      try {
+        URL.revokeObjectURL(remoteObjectUrl);
+      } catch {
+        // ignore
+      }
+      remoteObjectUrl = null;
+    }
+  }
+
   function interrupt(): void {
+    stopRemote();
     if (synth) {
       try {
         synth.cancel();
@@ -206,6 +247,135 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
       current = null;
     }
     setSpeaking(false);
+  }
+
+  async function fetchRemoteBlob(text: string, coachMode: Mode, run: Run): Promise<Blob | null> {
+    const key = `${coachMode}:${text}`;
+    const cached = remoteMem.get(key);
+    if (cached) return cached;
+
+    const cacheUrl = `${REMOTE_TTS_URL}?k=${encodeURIComponent(key)}`;
+    try {
+      if (typeof caches !== 'undefined') {
+        const cache = await caches.open(REMOTE_TTS_CACHE);
+        const hit = await cache.match(cacheUrl);
+        if (hit) {
+          const blob = await hit.blob();
+          rememberRemote(key, blob);
+          return blob;
+        }
+      }
+    } catch {
+      // ignore Cache API errors (private browsing, unsupported)
+    }
+
+    if (run.cancelled || remoteUnavailable) return null;
+    const controller = new AbortController();
+    remoteAbort = controller;
+    const timer = setTimeout(() => controller.abort(), REMOTE_TTS_TIMEOUT_MS);
+    try {
+      const response = await fetch(REMOTE_TTS_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, mode: coachMode }),
+        signal: controller.signal,
+      });
+      if (response.status === 404 || response.status === 503) {
+        remoteUnavailable = true;
+        return null;
+      }
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      if (!blob.size || run.cancelled) return null;
+      rememberRemote(key, blob);
+      try {
+        if (typeof caches !== 'undefined') {
+          const cache = await caches.open(REMOTE_TTS_CACHE);
+          void cache.put(cacheUrl, new Response(blob.slice(0), { headers: { 'content-type': 'audio/mpeg' } }));
+        }
+      } catch {
+        // ignore
+      }
+      return blob;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (remoteAbort === controller) remoteAbort = null;
+    }
+  }
+
+  function rememberRemote(key: string, blob: Blob): void {
+    remoteMem.set(key, blob);
+    if (remoteMem.size > REMOTE_TTS_MEM_MAX) {
+      const first = remoteMem.keys().next().value;
+      if (first !== undefined) remoteMem.delete(first);
+    }
+  }
+
+  async function sayRemote(run: Run, text: string, sentences: string[], coachMode: Mode, opts: SpeakOptions): Promise<boolean> {
+    if (!remoteEnabled || remoteUnavailable || typeof Audio === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      return false;
+    }
+    const blob = await fetchRemoteBlob(text, coachMode, run);
+    if (!blob || run.cancelled) return false;
+    return new Promise<boolean>((resolve) => {
+      if (run.cancelled) return resolve(true);
+      const audio = (remoteAudio ??= new Audio());
+      if (remoteObjectUrl) {
+        try {
+          URL.revokeObjectURL(remoteObjectUrl);
+        } catch {
+          // ignore
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      remoteObjectUrl = url;
+
+      let settled = false;
+      let lastIdx = -1;
+      const lens = sentences.map((s) => Math.max(1, s.length));
+      const totalChars = lens.reduce((a, b) => a + b, 0);
+      const emit = (idx: number) => {
+        if (idx === lastIdx || idx < 0 || idx >= sentences.length) return;
+        lastIdx = idx;
+        notify(opts, idx, sentences[idx]);
+      };
+
+      const done = (ok: boolean): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(watchdog);
+        audio.onended = null;
+        audio.onerror = null;
+        audio.ontimeupdate = null;
+        run.wake = () => {};
+        resolve(ok);
+      };
+
+      const watchdog = setTimeout(() => done(true), Math.max(8000, text.length * 140));
+      run.wake = () => done(true);
+
+      audio.src = url;
+      audio.playbackRate = clampRate(rateScale);
+      audio.volume = 1;
+      audio.onended = () => done(true);
+      audio.onerror = () => done(false);
+      audio.ontimeupdate = () => {
+        if (run.cancelled || sentences.length < 2 || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        const frac = Math.min(0.999, Math.max(0, audio.currentTime / audio.duration));
+        let acc = 0;
+        for (let i = 0; i < sentences.length; i++) {
+          acc += lens[i] / totalChars;
+          if (frac <= acc) {
+            emit(i);
+            break;
+          }
+        }
+      };
+      emit(0);
+      void audio.play().catch(() => done(false));
+    });
   }
 
   function pause(run: Run, ms: number): Promise<void> {
@@ -290,6 +460,10 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
       if (sentences.length === 0) return;
       setSpeaking(true);
       if (mode === 'mock') return await showOnly(run, sentences, MOCK_MS_PER_SENTENCE, opts);
+      if (remoteEnabled && !chosen && !remoteUnavailable) {
+        const played = await sayRemote(run, text, sentences, coachMode, opts);
+        if (played || run.cancelled) return;
+      }
       if (!synth || !Utterance) return await showOnly(run, sentences, TEXT_MS_PER_SENTENCE, opts);
       const voices = await voicesFor(run);
       if (!voices || run.cancelled) return;
@@ -311,8 +485,22 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
     },
     spoken,
     unlock() {
-      if (unlocked || !synth || !Utterance) return;
+      if (unlocked) return;
       unlocked = true;
+      if (remoteEnabled && typeof Audio !== 'undefined') {
+        try {
+          const audio = (remoteAudio ??= new Audio());
+          audio.src = SILENT_WAV;
+          audio.volume = 0;
+          void audio.play().then(() => {
+            audio.pause();
+            audio.volume = 1;
+          }).catch(() => undefined);
+        } catch {
+          // ignore
+        }
+      }
+      if (!synth || !Utterance) return;
       try {
         // An empty utterance spoken inside the gesture opens speech for the session (trap 3).
         const utterance = new Utterance('');
@@ -352,6 +540,10 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
       try {
         if (mode !== 'real') return;
         const run = begin();
+        if (!sampleURI) {
+          await speakWith(run, SAMPLE_LINE, coachMode, {}, undefined);
+          return;
+        }
         const voices = await voicesFor(run);
         if (!voices || run.cancelled || !voices.some((voice) => voice.voiceURI === sampleURI)) {
           if (current === run) current = null;

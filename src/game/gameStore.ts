@@ -728,7 +728,13 @@ export const useGame = create<GameState>()((set, get) => {
       const st = get();
       if (st.machine === 'nudgeOpen') {
         // picking up a piece during a nudge means "Try another square"
-        if (square) undoNudgedMove();
+        if (square) {
+          undoNudgedMove();
+          const next = get();
+          if (next.record && tryLoad(currentFen(next.record))?.get(square)?.color === next.record.playerColour) {
+            set({ selected: square });
+          }
+        }
         return;
       }
       if (st.badge && square) set({ badge: { ...st.badge, tuck: true } });

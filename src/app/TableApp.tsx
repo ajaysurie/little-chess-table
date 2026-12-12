@@ -13,6 +13,7 @@ import { playSound } from '../audio/sound';
 import { useCoach } from '../coach/coachStore';
 import type { Tile } from '../coach/intents';
 import { boardFen, boardTargets, capturedOf, lastMoveOf, orientationOf, statusWord, useGame } from '../game/gameStore';
+import { STORAGE_KEY } from '../game/persistence';
 import { positionStatus, currentFen, toPgn } from '../game/history';
 import type { Square } from '../chess/types';
 import { openingFor } from '../chess/openings';
@@ -195,7 +196,7 @@ export function TableApp() {
       },
       onResetEverything: () => {
         try {
-          localStorage.removeItem('sct.v1');
+          localStorage.removeItem(STORAGE_KEY);
         } catch {
           /* blocked storage: nothing to clear */
         }

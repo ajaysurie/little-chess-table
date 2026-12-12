@@ -160,7 +160,10 @@ export function MarksUnder({ S, orientation, ids, marks, lastMove, check, select
         const c = centre(t.to, g);
         const big = t.to === hover;
         return t.capture ? (
-          <circle key={`legal-${t.to}`} data-testid={`legal-${t.to}`} className="legal legal-ring mark-fade" data-square={t.to} cx={c.x} cy={c.y} r={0.44 * S} fill="none" stroke={INK} strokeOpacity={0.22} strokeWidth={(big ? 0.09 : 0.07) * S} />
+          <g key={`legal-${t.to}`} data-testid={`legal-${t.to}`} className="legal legal-ring mark-fade" data-square={t.to}>
+            <circle cx={c.x} cy={c.y} r={0.44 * S} fill="none" stroke={CREAM} strokeOpacity={0.55} strokeWidth={(big ? 0.12 : 0.095) * S} />
+            <circle cx={c.x} cy={c.y} r={0.44 * S} fill="none" stroke={BRASS} strokeOpacity={big ? 0.9 : 0.68} strokeWidth={(big ? 0.085 : 0.065) * S} />
+          </g>
         ) : (
           <circle key={`legal-${t.to}`} data-testid={`legal-${t.to}`} className="legal legal-dot mark-fade" data-square={t.to} cx={c.x} cy={c.y} r={(big ? 0.14 * 1.4 : 0.14) * S} fill={INK} fillOpacity={0.22} />
         );

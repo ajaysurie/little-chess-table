@@ -7,6 +7,7 @@ import type { TrackResult } from './pieceTracker';
 import { SPRINGS, easeInOut, runSpring, runTween } from './spring';
 import type { SpringConfig, SpringHandle } from './spring';
 import type { BoardSound, PieceCode, Point } from './types';
+import { TOUCH_LIFT_S } from './pointerMachine';
 import type { PointerKind } from './pointerMachine';
 
 /** the rise of a tapped piece and of a piece in hand (3.7: scale 1.12 at 6px) */
@@ -274,8 +275,8 @@ export class PieceMotion {
     item.layer = 'hand';
     item.pointer = pointer;
     const S = this.S;
-    // touch: the piece centre sits 0.55 S above the finger, so the finger does not hide it
-    const want = kind === 'touch' ? { x: -S / 2, y: -S / 2 - 0.55 * S } : { x: -S / 2, y: -S / 2 };
+    // touch: the piece centre sits TOUCH_LIFT_S * S above the finger, so the finger does not hide it
+    const want = kind === 'touch' ? { x: -S / 2, y: -S / 2 - TOUCH_LIFT_S * S } : { x: -S / 2, y: -S / 2 };
     item.offset = { x: item.x - pointer.x, y: item.y - pointer.y };
     item.offsetRun?.stop();
     item.offsetRun = runSpring({

@@ -316,4 +316,35 @@ describe('mock and none modes', () => {
     await vi.advanceTimersByTimeAsync(TEXT_MS_PER_SENTENCE);
     expect(answer.done).toBe(true);
   });
+
+  it('remoteTts falls back to speechSynthesis cleanly when /api/speak returns 503', async () => {
+    vi.stubGlobal('Audio', class FakeAudio {
+      src = '';
+      volume = 1;
+      playbackRate = 1;
+      currentTime = 0;
+      duration = 1;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      ontimeupdate: (() => void) | null = null;
+      pause() {}
+      play() { return Promise.resolve(); }
+    });
+    const fetch503 = vi.fn(async () => new Response('{"error":"not-configured"}', { status: 503 }));
+    vi.stubGlobal('fetch', fetch503);
+    const synth = new FakeSynth();
+    const speaker = real(synth, { remoteTts: true });
+    const first = track(speaker.speak('Your knight is safe.', 'kid'));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(first.done).toBe(true);
+    expect(synth.utterances).toHaveLength(1);
+    expect(fetch503).toHaveBeenCalledTimes(1);
+
+    // Second call skips /api/speak for the rest of the session.
+    const second = track(speaker.speak('Your queen is safe.', 'kid'));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(second.done).toBe(true);
+    expect(synth.utterances).toHaveLength(2);
+    expect(fetch503).toHaveBeenCalledTimes(1);
+  });
 });

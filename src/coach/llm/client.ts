@@ -4,6 +4,7 @@
 // the offline line whenever this returns null, and fills {name} in a reply itself.
 import type { Mode } from '../types';
 import { ANTHROPIC_DEFAULT_MODEL, callAnthropic } from './anthropic';
+import { BUILTIN_DEFAULT_MODEL, callBuiltin } from './builtin';
 import { acceptReply } from './checks';
 import { callCustom } from './custom';
 import { GEMINI_DEFAULT_MODEL, callGemini } from './gemini';
@@ -40,6 +41,7 @@ export type TestResult = { ok: true; ms: number } | { ok: false; reason: LlmFail
 type LiveProvider = Exclude<LlmProvider, 'none'>;
 
 const CALLS: Record<LiveProvider, LlmCall> = {
+  builtin: callBuiltin,
   anthropic: callAnthropic,
   openai: callOpenAI,
   gemini: callGemini,
@@ -48,15 +50,17 @@ const CALLS: Record<LiveProvider, LlmCall> = {
 
 /** The model a provider uses when the field is left empty (shown in the editable field). */
 export function defaultModel(provider: LlmProvider): string {
+  if (provider === 'builtin') return BUILTIN_DEFAULT_MODEL;
   if (provider === 'anthropic') return ANTHROPIC_DEFAULT_MODEL;
   if (provider === 'openai') return OPENAI_DEFAULT_MODEL;
   if (provider === 'gemini') return GEMINI_DEFAULT_MODEL;
   return '';
 }
 
-/** True when the settings can make a call: a provider plus its key (or, for a custom address, its URL). */
+/** True when the settings can make a call: built-in proxy, or a provider plus its key/URL. */
 export function isSetUp(settings: LlmSettings): settings is LlmSettings & { provider: LiveProvider } {
   if (!Object.hasOwn(CALLS, settings.provider)) return false;
+  if (settings.provider === 'builtin') return true;
   if (settings.provider === 'custom') return Boolean(settings.url?.trim());
   return Boolean(settings.key?.trim());
 }

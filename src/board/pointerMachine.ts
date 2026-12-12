@@ -43,6 +43,17 @@ export type PointerAction =
 
 /** a press that moves more than this before release becomes a drag */
 export const DRAG_THRESHOLD: Record<PointerKind, number> = { touch: 8, mouse: 4, pen: 4 };
+/** on touch, the dragged piece floats this many squares above the finger so the finger does not hide it */
+export const TOUCH_LIFT_S = 0.55;
+
+/** Where the centre of the dragged piece sits visually; touch drops land where the piece is seen, not under the finger. */
+export function dragPoint(pointer: Point, kind: PointerKind, S: number): Point {
+  if (kind !== 'touch') return pointer;
+  const liftedY = pointer.y - TOUCH_LIFT_S * S;
+  // Keep drops on the top rank reachable while the finger is still on the board; dragging above the board still cancels.
+  const y = pointer.y >= 0 ? Math.max(0.25 * S, liftedY) : liftedY;
+  return { x: pointer.x, y };
+}
 
 type State =
   | { kind: 'idle' }
@@ -85,17 +96,18 @@ export class PointerMachine {
     const s = this.state;
     if (s.kind === 'idle' || p.id !== s.pointerId) return [];
     const pointer = { x: p.x, y: p.y };
+    const piecePos = dragPoint(pointer, s.pointerKind, ctx.S);
     if (s.kind === 'pressing') {
       if (Math.hypot(p.x - s.start.x, p.y - s.start.y) <= DRAG_THRESHOLD[s.pointerKind]) return [];
       const legal = ctx.legalTargets(s.square).map((t) => t.to);
-      const target = dropTarget(pointer, legal, ctx.S, ctx.orientation, s.square);
+      const target = dropTarget(piecePos, legal, ctx.S, ctx.orientation, s.square);
       this.state = { kind: 'dragging', pointerId: s.pointerId, pointerKind: s.pointerKind, square: s.square, legal, target };
       return [
         { type: 'drag-start', from: s.square, pointer, kind: s.pointerKind },
         { type: 'drag', from: s.square, pointer, target },
       ];
     }
-    s.target = dropTarget(pointer, s.legal, ctx.S, ctx.orientation, s.square);
+    s.target = dropTarget(piecePos, s.legal, ctx.S, ctx.orientation, s.square);
     return [{ type: 'drag', from: s.square, pointer, target: s.target }];
   }
 
@@ -108,9 +120,10 @@ export class PointerMachine {
       return s.wasSelected ? [{ type: 'select', square: null }] : [];
     }
     const pointer = { x: p.x, y: p.y };
-    const target = dropTarget(pointer, s.legal, ctx.S, ctx.orientation, s.square);
+    const piecePos = dragPoint(pointer, s.pointerKind, ctx.S);
+    const target = dropTarget(piecePos, s.legal, ctx.S, ctx.orientation, s.square);
     if (target) return [{ type: 'drop', from: s.square, to: target, pointer }];
-    if (squareAt(pointer, ctx.S, ctx.orientation) === s.square) {
+    if (squareAt(piecePos, ctx.S, ctx.orientation) === s.square) {
       // released on its own square: it stays selected, as if tapped
       return [{ type: 'return', from: s.square, tok: false, keepSelected: true }];
     }

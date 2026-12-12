@@ -8,6 +8,7 @@ import {
   isSetUp,
   testConnection,
 } from '../../src/coach/llm/client';
+import { resetBuiltinAvailability } from '../../src/coach/llm/builtin';
 import type { LlmReply, LlmRequest, LlmSettings } from '../../src/coach/llm/types';
 
 const request: LlmRequest = {
@@ -225,10 +226,30 @@ describe('the Test button', () => {
 
 describe('defaults shown in the model field', () => {
   it('names each provider’s default model', () => {
+    expect(defaultModel('builtin')).toBe('gpt-6-luna');
     expect(defaultModel('anthropic')).toBe('claude-opus-5-5');
     expect(defaultModel('openai')).toBe('gpt-6.1-terra');
     expect(defaultModel('gemini')).toBe('gemini-3.5-flash-lite');
     expect(defaultModel('custom')).toBe('');
     expect(defaultModel('none')).toBe('');
+  });
+});
+
+describe('built-in server proxy', () => {
+  it('calls /api/coach with no browser key and falls back cleanly on 503', async () => {
+    resetBuiltinAvailability();
+    expect(isSetUp({ provider: 'builtin' })).toBe(true);
+    const fetchOk = vi.fn(async () => new Response(JSON.stringify({ text: JSON.stringify(GOOD) }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchOk);
+    await expect(askModel(request, { provider: 'builtin' }, { storage: storage() })).resolves.toEqual(GOOD);
+    expect(fetchOk).toHaveBeenCalledWith('/api/coach', expect.objectContaining({ method: 'POST' }));
+
+    const fetch503 = vi.fn(async () => new Response('{"error":"not-configured"}', { status: 503 }));
+    vi.stubGlobal('fetch', fetch503);
+    await expect(askModel(request, { provider: 'builtin' }, { storage: storage() })).resolves.toBeNull();
+    // Subsequent calls skip network once 503 marks server proxy unavailable for the session.
+    await expect(askModel(request, { provider: 'builtin' }, { storage: storage() })).resolves.toBeNull();
+    expect(fetch503).toHaveBeenCalledTimes(1);
+    resetBuiltinAvailability();
   });
 });

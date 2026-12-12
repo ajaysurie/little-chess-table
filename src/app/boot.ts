@@ -3,6 +3,7 @@
 import { unlockAudio } from '../audio/context';
 import { setAudioLog, setSoundSeed, setVolume } from '../audio/sound';
 import { initCoach, unlockSpeech, useCoach } from '../coach/coachStore';
+import type { LlmSettings } from '../coach/llm/types';
 import type { SpeakerMode } from '../coach/voice/speak';
 import { enginesReady, startEngines, enginesIfStarted } from '../engine/appEngines';
 import { boardFen, flushSaved, useGame } from '../game/gameStore';
@@ -21,6 +22,7 @@ export function boot(): void {
     voice,
     voiceURI: g.saved.voice.voiceURI,
     rate: g.saved.voice.rate,
+    remoteTts: voice === 'real' && !test,
     host: {
       snapshot() {
         const st = useGame.getState();
@@ -40,6 +42,7 @@ export function boot(): void {
           lastOpponentMove: lastOpp ? { fenBefore: lastOpp.fenBefore, uci: lastOpp.uci, gift: !!lastOpp.gift } : undefined,
           speak: st.settings.speak,
           inGame: !!rec && !st.practice && st.machine !== 'setup',
+          llm: test ? { provider: 'none' } : (st.saved.llm as LlmSettings),
         };
       },
       analyst: () => enginesIfStarted()?.analystApi ?? null,

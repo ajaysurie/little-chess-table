@@ -2,7 +2,7 @@
 // Off by default: the offline coach never needs any of this.
 import type { Mode } from '../types';
 
-export type LlmProvider = 'none' | 'anthropic' | 'openai' | 'gemini' | 'custom';
+export type LlmProvider = 'none' | 'builtin' | 'anthropic' | 'openai' | 'gemini' | 'custom';
 
 /** What the Grown-Up corner stores under `llm` in `sct.v1` (DESIGN.md 9.4). */
 export interface LlmSettings {

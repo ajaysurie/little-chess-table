@@ -60,7 +60,7 @@ export interface Saved {
   secrets: Partial<Record<SecretKind, SavedSecret>>;
   practice: PracticeSaved;
   voice: { listen: boolean; voiceURI?: string; rate: number; lang: string };
-  llm: { provider: 'none' | 'anthropic' | 'openai' | 'gemini' | 'custom'; key?: string; model?: string; url?: string };
+  llm: { provider: 'none' | 'builtin' | 'anthropic' | 'openai' | 'gemini' | 'custom'; key?: string; model?: string; url?: string };
 }
 
 export const STORAGE_KEY = 'lct.v1';
@@ -95,7 +95,7 @@ export function defaultSaved(): Saved {
     secrets: {},
     practice: { tiers: {}, pool: [], ready: [] },
     voice: { listen: false, rate: 1, lang: 'en-US' },
-    llm: { provider: 'none' },
+    llm: { provider: 'builtin' },
   };
 }
 

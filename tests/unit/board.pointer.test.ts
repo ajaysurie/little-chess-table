@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PointerMachine } from '../../src/board/pointerMachine';
+import { PointerMachine, TOUCH_LIFT_S } from '../../src/board/pointerMachine';
 import type { PointerContext, PointerKind } from '../../src/board/pointerMachine';
 import { dropTarget, squareCentre } from '../../src/board/geometry';
 import type { Square } from '../../src/chess/types';
@@ -91,29 +91,54 @@ describe('drag (DESIGN.md 4.2)', () => {
     expect(m.move(at('e2', 0, -5, 'mouse'), ctx())[0]).toMatchObject({ type: 'drag-start', kind: 'mouse' });
   });
 
-  it('the target is the square under the finger, and release there drops the piece', () => {
+  it('mouse drag targets the square under the cursor, and release there drops the piece', () => {
     const m = new PointerMachine();
-    m.down(at('e2'), ctx());
-    m.move(at('e2', 0, -20), ctx());
-    const drag = m.move(at('e4'), ctx());
+    m.down(at('e2', 0, 0, 'mouse'), ctx());
+    m.move(at('e2', 0, -20, 'mouse'), ctx());
+    const drag = m.move(at('e4', 0, 0, 'mouse'), ctx());
     expect(drag).toEqual([{ type: 'drag', from: 'e2', pointer: { x: 450, y: 450 }, target: 'e4' }]);
-    expect(m.up(at('e4'), ctx())).toEqual([{ type: 'drop', from: 'e2', to: 'e4', pointer: { x: 450, y: 450 } }]);
+    expect(m.up(at('e4', 0, 0, 'mouse'), ctx())).toEqual([{ type: 'drop', from: 'e2', to: 'e4', pointer: { x: 450, y: 450 } }]);
+  });
+
+  it('touch drag lands where the lifted piece sits, so sliding pieces capture instead of stopping one square short', () => {
+    const m = new PointerMachine();
+    const queenCtx = ctx({
+      isOwnPiece: (sq) => sq === 'f3',
+      legalTargets: (from) =>
+        from === 'f3'
+          ? [
+              { to: 'f4', capture: false },
+              { to: 'f5', capture: false },
+              { to: 'f6', capture: false },
+              { to: 'f7', capture: true },
+            ]
+          : [],
+    });
+    m.down(at('f3'), queenCtx);
+    m.move(at('f3', 0, -20), queenCtx);
+    // Finger sits 0.55 S below f7 (over f6) so the lifted queen visually covers f7.
+    const fingerOnVisualF7 = at('f7', 0, TOUCH_LIFT_S * S);
+    const drag = m.move(fingerOnVisualF7, queenCtx);
+    expect(drag).toEqual([{ type: 'drag', from: 'f3', pointer: { x: fingerOnVisualF7.x, y: fingerOnVisualF7.y }, target: 'f7' }]);
+    expect(m.up(fingerOnVisualF7, queenCtx)).toEqual([
+      { type: 'drop', from: 'f3', to: 'f7', pointer: { x: fingerOnVisualF7.x, y: fingerOnVisualF7.y } },
+    ]);
   });
 
   it('forgiving release: within 0.62 S of a legal centre still lands there', () => {
     const m = new PointerMachine();
-    m.down(at('e2'), ctx());
-    m.move(at('e2', 0, -30), ctx());
-    // the finger is on d4 (not legal), 0.55 S left of the e4 centre
-    const a = m.up(at('e4', -55, 0), ctx());
+    m.down(at('e2', 0, 0, 'mouse'), ctx());
+    m.move(at('e2', 0, -30, 'mouse'), ctx());
+    // the cursor is on d4 (not legal), 0.55 S left of the e4 centre
+    const a = m.up(at('e4', -55, 0, 'mouse'), ctx());
     expect(a).toEqual([{ type: 'drop', from: 'e2', to: 'e4', pointer: { x: 395, y: 450 } }]);
   });
 
   it('beyond 0.62 S the piece springs home with the tok and is put down', () => {
     const m = new PointerMachine();
-    m.down(at('e2'), ctx());
-    m.move(at('e2', 0, -30), ctx());
-    expect(m.up(at('e4', -70, 0), ctx())).toEqual([
+    m.down(at('e2', 0, 0, 'mouse'), ctx());
+    m.move(at('e2', 0, -30, 'mouse'), ctx());
+    expect(m.up(at('e4', -70, 0, 'mouse'), ctx())).toEqual([
       { type: 'return', from: 'e2', tok: true, keepSelected: false },
       { type: 'select', square: null },
     ]);
@@ -128,9 +153,9 @@ describe('drag (DESIGN.md 4.2)', () => {
 
   it('release on its own square keeps it selected, as if tapped', () => {
     const m = new PointerMachine();
-    m.down(at('e2'), ctx());
-    m.move(at('e2', 20, -20), ctx());
-    expect(m.up(at('e2', 30, 10), ctx())).toEqual([{ type: 'return', from: 'e2', tok: false, keepSelected: true }]);
+    m.down(at('e2', 0, 0, 'mouse'), ctx());
+    m.move(at('e2', 20, -20, 'mouse'), ctx());
+    expect(m.up(at('e2', 30, 10, 'mouse'), ctx())).toEqual([{ type: 'return', from: 'e2', tok: false, keepSelected: true }]);
   });
 
   it('a finger still on its own square near the edge does not target the neighbour', () => {
