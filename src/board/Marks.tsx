@@ -105,7 +105,7 @@ export function limitMarks(marks: readonly Mark[]): Mark[] {
 }
 
 export function markKey(m: Mark): string {
-  return `${m.type}:${m.from ?? ''}:${m.to ?? ''}:${m.square ?? ''}:${m.squares?.join(',') ?? ''}:${m.n ?? ''}:${m.piece ?? ''}`;
+  return `${m.type}:${m.from ?? ''}:${m.to ?? ''}:${m.square ?? ''}:${m.squares?.join(',') ?? ''}:${m.n ?? ''}:${m.piece ?? ''}:${m.faint ? 'f' : ''}`;
 }
 
 interface Geo {
@@ -308,8 +308,16 @@ function OverMark({ m, g, ids, uid }: { m: Mark; g: Geo; ids: MarkDefs; uid: str
       const casing = 0.035 * S;
       const headOrigin = { transformOrigin: `${a.base.x}px ${a.base.y}px` };
       return (
-        <g className={`mark-arrow arrow-${kind}`} data-testid="mark-arrow" data-kind={kind} data-from={m.from} data-to={m.to}>
-          {kind === 'idea' && (
+        <g
+          className={`mark-arrow arrow-${kind}${m.faint ? ' arrow-faint' : ''}`}
+          data-testid="mark-arrow"
+          data-kind={kind}
+          data-from={m.from}
+          data-to={m.to}
+          data-faint={m.faint ? 'true' : undefined}
+          opacity={m.faint ? 0.42 : undefined}
+        >
+          {kind === 'idea' && !m.faint && (
             <g className="arrow-glow" filter={`url(#${ids.glow})`}>
               <path d={a.shaft} fill="none" stroke={GLOW} strokeWidth={w + 6 * casing} strokeLinecap="round" strokeLinejoin="round" />
               <path d={a.head} fill={GLOW} stroke={GLOW} strokeWidth={6 * casing} strokeLinejoin="round" />

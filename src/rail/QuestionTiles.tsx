@@ -33,9 +33,9 @@ const ICONS: Record<TileIcon, ComponentType<IconProps>> = {
 };
 
 export function QuestionTiles({ tiles, arrangement, width, room, onTile, onAsk, showField = true, exiting }: QuestionTilesProps) {
-  const g = tileGrid(arrangement, width, room);
-  const iconSize = g.tileHeight >= 88 ? 34 : g.tileHeight >= 76 ? 30 : 26;
-  // a row fills the height left under the line (60 to 92, set in rail.css); the grid is 92 tall
+  const g = tileGrid(arrangement, width, room, tiles.length);
+  const iconSize = g.tileHeight >= 80 ? 30 : g.tileHeight >= 68 ? 26 : 22;
+  const heroFirst = arrangement === 'grid' && tiles.length === 3;
   const style = {
     gridTemplateColumns: `repeat(${g.columns}, ${g.tileWidth}px)`,
     gridAutoRows: arrangement === 'grid' ? `${g.tileHeight}px` : undefined,
@@ -46,10 +46,11 @@ export function QuestionTiles({ tiles, arrangement, width, room, onTile, onAsk, 
       <div className={`tiles ${arrangement}`} style={style}>
         {tiles.map((t, i) => {
           const Icon = ICONS[t.icon];
+          const isHero = heroFirst && i === 0;
           return (
             <Pressable
               key={t.id}
-              className="tile"
+              className={`tile${isHero ? ' tile-hero' : ''}`}
               kid
               testId={`tile-${t.id}`}
               disabled={t.disabled}
@@ -91,8 +92,8 @@ function AskAnything({ onAsk, delay }: { onAsk(text: string): void; delay: numbe
         data-testid="ask-text"
         type="text"
         value={text}
-        placeholder="Ask anything"
-        aria-label="Ask anything"
+        placeholder="Ask Ollie anything..."
+        aria-label="Ask Ollie anything"
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}

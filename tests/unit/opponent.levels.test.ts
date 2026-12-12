@@ -4,17 +4,11 @@ import { LEVELS, LEVELS_IN_ORDER, chooserParams, levelSpec, pace } from '../../s
 
 describe('the five opponents (DESIGN.md 8.2)', () => {
   it('have their names and tokens', () => {
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].name)).toEqual([
-      'Sleepy Cub',
-      'Curious Fox',
-      'Steady Badger',
-      'Sharp Hawk',
-      'Wise Owl',
-    ]);
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].shortName)).toEqual(['Cub', 'Fox', 'Badger', 'Hawk', 'Owl']);
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].token)).toEqual(['pips', 'pips', 'pips', 'pips', 'owl']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].shortName)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].token)).toEqual(['pips', 'pips', 'pips', 'pips', 'pips']);
     expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].pips)).toEqual([1, 2, 3, 4, 5]);
-    expect(LEVELS_IN_ORDER.filter((l) => LEVELS[l].coachPlays)).toEqual([5]);
+    expect(LEVELS_IN_ORDER.filter((l) => LEVELS[l].coachPlays)).toEqual([]);
   });
 
   it('levels 1 to 3 use the move chooser with the table settings', () => {

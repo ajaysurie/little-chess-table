@@ -24,9 +24,10 @@ import {
 import type { GameRecord, GameResult, PieceCode, Ply } from './history';
 import { createSaver, loadSaved, defaultSettings } from './persistence';
 import type { Level, ModeKey, Saved, Settings } from './persistence';
-import { START_FEN, isPlayableFen, kingSquare, opposite, squareAt, tryLoad, uciOf, fileIndex, rankIndex } from '../chess/rules';
+import { START_FEN, isPlayableFen, kingSquare, opposite, parseUci, squareAt, tryLoad, uciOf, fileIndex, rankIndex } from '../chess/rules';
 import type { Color, PieceSymbol, SecretKind, Square } from '../chess/types';
 import { PIECE_NAME } from '../chess/types';
+import { classifyMoveConcept } from '../chess/concepts';
 import { mulberry32 } from '../chess/rng';
 import type { Rng } from '../chess/rng';
 import { enginesIfStarted, whenEngines, within } from '../engine/appEngines';
@@ -34,7 +35,7 @@ import { bestScore, playerScore } from '../engine/analyst';
 import { chooseOpponentMove, newGiftState, pace, recordOpponentMove } from '../engine/opponent/opponent';
 import type { GiftState } from '../engine/opponent/opponent';
 import { LEVELS, toLevel } from '../engine/opponent/levels';
-import { useCoach } from '../coach/coachStore';
+import { coachSpeaker, useCoach } from '../coach/coachStore';
 import { renderLine } from '../coach/lines';
 import { demoScript } from '../coach/demos';
 import type { DemoScript } from '../coach/demos';
@@ -76,6 +77,16 @@ export interface PracticeView {
   back: { machine: Machine };
 }
 
+export interface BestMoveHighlight {
+  fenBefore: string;
+  uci: string;
+  chip: string;
+  term: string;
+  line: string;
+  marks: Mark[];
+  priority: number;
+}
+
 export interface GameState {
   saved: Saved;
   mode: ModeKey;
@@ -98,6 +109,7 @@ export interface GameState {
   faceDown: SecretKind | null;
   secretsGlintKey: number;
   secrets: SecretsState;
+  bestMove: BestMoveHighlight | null;
   demo: DemoScript | null;
   trayOpen: boolean;
   pickerOpen: boolean;
@@ -127,6 +139,7 @@ export interface GameState {
   endDemo(): void;
   openTray(open: boolean): void;
   replaySecret(kind: SecretKind): void;
+  replayBestMove(): void;
   togglePicker(): void;
   pickLevel(level: Level): void;
   setCorner(open: boolean): void;
@@ -159,6 +172,7 @@ let practiceTimer: ReturnType<typeof setTimeout> | null = null;
 let moments = { secret: false, took: false, fixed: false, castled: false, fixedPiece: '' };
 let pendingSecretEvent: { by: 'player' | 'opponent'; fenBefore: string; move: string; played: SecretHit[] } | null = null;
 let retriedThisTurn = false;
+let usedHintForMove = false;
 let praiseCooldown = 0;
 let lastPracticeFens: string[] = [];
 const saver = createSaver();
@@ -420,12 +434,45 @@ export const useGame = create<GameState>()((set, get) => {
     enterPlayerTurn({ afterOpponent: { fenBefore: fen, uci: played.ply.uci } });
   };
 
-  /** the player's move stands: secrets, praise, then the opponent */
+  /** the player's move stands: secrets, concept stamps, best-move highlight, then the opponent */
   const commitPlayerMove = (ply: Ply, scores?: { bestBefore: number; after: number }): void => {
     const st = get();
     if (!st.record) return;
     set({ nudgeLimits: nudgeLimitsAfter(st.nudgeLimits, 'committed') });
     if (ply.castled) moments.castled = true;
+    const engineGood = !scores || scores.after >= scores.bestBefore - 100;
+    const concept = classifyMoveConcept(ply.fenBefore, ply.uci, { engineConfirmed: engineGood });
+    if (concept && engineGood) {
+      if (concept.priority >= 60 && (!st.bestMove || concept.priority > st.bestMove.priority)) {
+        set({
+          bestMove: {
+            fenBefore: ply.fenBefore,
+            uci: ply.uci,
+            chip: concept.chip,
+            term: concept.term,
+            line: st.mode === 'grownup' ? concept.grownupLine : concept.kidLine,
+            marks: concept.marks,
+            priority: concept.priority,
+          },
+        });
+      }
+      if (!usedHintForMove && concept.stamp) {
+        const saved = structuredClone(get().saved);
+        const existing = saved.stamps[concept.stamp];
+        const isNew = !existing;
+        saved.stamps[concept.stamp] = {
+          fen: ply.fenBefore,
+          uci: ply.uci,
+          count: (existing?.count ?? 0) + 1,
+        };
+        persist(saved);
+        if (isNew) {
+          set((s) => ({ secretsGlintKey: s.secretsGlintKey + 1 }));
+          useCoach.getState().nod();
+        }
+      }
+    }
+    usedHintForMove = false;
     if (st.mode === 'kid') {
       showSecret({ by: 'player', fenBefore: ply.fenBefore, move: ply.uci, played: playedSecrets(ply.fenBefore, ply.uci, 'player', scores) });
     }
@@ -551,6 +598,7 @@ export const useGame = create<GameState>()((set, get) => {
     faceDown: null,
     demo: null,
     result: null,
+    bestMove: null,
     viewPly: null,
     whisper: null,
   });
@@ -707,6 +755,7 @@ export const useGame = create<GameState>()((set, get) => {
     faceDown: null,
     secretsGlintKey: 0,
     secrets: { ...SECRETS_START, records: initialSaved.secrets },
+    bestMove: null,
     demo: null,
     trayOpen: false,
     pickerOpen: false,
@@ -907,6 +956,42 @@ export const useGame = create<GameState>()((set, get) => {
       if (script.lineId) say(script.lineId, script.slots);
     },
 
+    replayBestMove() {
+      const st = get();
+      const best = st.bestMove;
+      if (!best) return;
+      const parsed = parseUci(best.uci);
+      const before = tryLoad(best.fenBefore);
+      const piece = parsed && before ? before.get(parsed.from) : null;
+      if (!parsed || !piece) return;
+      const code = `${piece.color}${piece.type}`;
+      const script: DemoScript = {
+        fen: best.fenBefore,
+        uci: best.uci,
+        durationMs: 3600,
+        lineId: 'game.bestMove',
+        slots: { chip: best.chip, line: best.line },
+        steps: [
+          {
+            atMs: 0,
+            dim: true,
+            marks: [{ type: 'focus', square: parsed.from }, ...best.marks],
+          },
+          {
+            atMs: 700,
+            dim: true,
+            hide: [parsed.from],
+            marks: [{ type: 'ghost', piece: code, from: parsed.from, square: parsed.to }, ...best.marks],
+          },
+        ],
+      };
+      set({ demo: script, beforeDemo: st.machine === 'demo' ? st.beforeDemo : st.machine, machine: 'demo' });
+      useCoach.getState().say(`Your best move: ${best.chip}! ${best.line}`, {
+        concept: { chip: best.chip, term: best.term },
+        persist: true,
+      });
+    },
+
     togglePicker() {
       set((s) => ({ pickerOpen: !s.pickerOpen }));
     },
@@ -953,6 +1038,7 @@ export const useGame = create<GameState>()((set, get) => {
       persist(saved);
       set({ settings: prof.settings });
       if (key === 'volume') setVolume(Number(value));
+      if (key === 'speak' && !value) coachSpeaker().stop();
       if (key === 'whisperBar' && value && st.record) void updateWhisper(currentFen(st.record));
     },
 
@@ -1028,6 +1114,7 @@ export const useGame = create<GameState>()((set, get) => {
     if (!st.record) return;
     const played = playOn(st.record, uci);
     if (!played) return;
+    usedHintForMove = useCoach.getState().marks.some((m) => m.type === 'arrow-idea');
     useCoach.getState().close();
     set({ record: played.record, selected: null, faceDown: null });
     void checkMove(played.ply);

@@ -19,14 +19,14 @@ export interface OpponentInfo {
 }
 
 export const OPPONENTS: Readonly<Record<Level, OpponentInfo>> = {
-  1: { name: 'Sleepy Cub', shortName: 'Cub', pips: 1 },
-  2: { name: 'Curious Fox', shortName: 'Fox', pips: 2 },
-  3: { name: 'Steady Badger', shortName: 'Badger', pips: 3 },
-  4: { name: 'Sharp Hawk', shortName: 'Hawk', pips: 4 },
-  5: { name: 'Wise Owl', shortName: 'Owl', pips: 0 },
+  1: { name: 'Level 1', shortName: 'Level 1', pips: 1 },
+  2: { name: 'Level 2', shortName: 'Level 2', pips: 2 },
+  3: { name: 'Level 3', shortName: 'Level 3', pips: 3 },
+  4: { name: 'Level 4', shortName: 'Level 4', pips: 4 },
+  5: { name: 'Level 5', shortName: 'Level 5', pips: 5 },
 };
 
-/** Domino pips (3.5): 1 centre, 2 diagonal, 3 diagonal plus centre, 4 corners. Offsets in pip steps. */
+/** Domino pips: 1 centre, 2 diagonal, 3 diagonal + centre, 4 corners, 5 corners + centre. */
 export function pipOffsets(pips: number): [number, number][] {
   switch (pips) {
     case 1:
@@ -46,6 +46,14 @@ export function pipOffsets(pips: number): [number, number][] {
       return [
         [-1, -1],
         [1, -1],
+        [-1, 1],
+        [1, 1],
+      ];
+    case 5:
+      return [
+        [-1, -1],
+        [1, -1],
+        [0, 0],
         [-1, 1],
         [1, 1],
       ];
@@ -114,11 +122,12 @@ export interface CardSizeInput {
   hardMax: number;
 }
 
-/** The card's owl area and total height. The owl area shrinks to 140 when the line needs the room. */
+/** The card's owl area and total height. Clamped to maxHeight so it never collides with open quiet-zone items. */
 export function cardSize(o: CardSizeInput): { owl: number; height: number } {
   if (o.body <= 0) return { owl: o.restOwl, height: o.restOwl };
   const owl = o.restOwl + o.body <= o.maxHeight ? o.restOwl : Math.min(o.restOwl, o.owlShrunk);
-  return { owl, height: Math.min(Math.max(o.hardMax, owl), owl + o.body) };
+  const limit = Math.min(o.hardMax, Math.max(owl, o.maxHeight));
+  return { owl, height: Math.min(Math.max(limit, owl), owl + o.body) };
 }
 
 // ---------- question tiles (DESIGN.md 7.2) ----------
@@ -157,16 +166,15 @@ export function tilesFor(mode: Mode, ctx: TileContext): TileSpec[] {
       { id: 'position', label: 'Explain the position', icon: 'look', disabled: false },
     ];
   }
-  const who = ctx.opponentIsOllie ? 'you' : ctx.opponentShortName;
+  const who = ctx.opponentShortName || 'Black';
   return [
-    { id: 'safe', label: ctx.piece ? `Is my ${PIECE_WORD[ctx.piece]} safe?` : 'Is my piece safe?', icon: 'shield-tick', disabled: false },
-    { id: 'hint', label: 'Give me a hint', icon: 'bulb', disabled: false },
+    { id: 'hint', label: 'What do I do now?', icon: 'bulb', disabled: false },
     { id: 'why', label: `Why did ${who} go there?`, icon: 'path', disabled: noWhy },
-    { id: 'take', label: 'What can I take?', icon: 'target', disabled: false },
+    { id: 'safe', label: ctx.piece ? `Is my ${PIECE_WORD[ctx.piece]} safe?` : 'Is my piece safe?', icon: 'shield-tick', disabled: false },
   ];
 }
 
-export const TILE_HEIGHT = 92;
+export const TILE_HEIGHT = 82;
 
 export interface TileGrid {
   columns: number;
@@ -179,18 +187,19 @@ export interface TileGrid {
 }
 
 /**
- * Landscape: a 2 x 2 grid of half-width tiles, 92 tall (3.5), 12 apart so neighbours keep the touch
- * gap (2.3). Portrait has a short card body, so the four tiles sit in one row, as tall as the room
- * allows between 60 and 92.
+ * Landscape: 2-column grid (with 3 tiles, tile 0 spans full width as the hero action).
+ * Portrait: one horizontal row of all tiles, between 60 and 82 tall.
  */
-export function tileGrid(arrangement: 'grid' | 'row', width: number, room = TILE_HEIGHT): TileGrid {
+export function tileGrid(arrangement: 'grid' | 'row', width: number, room = TILE_HEIGHT, count = 4): TileGrid {
   const gap = KID_GAP;
   if (arrangement === 'grid') {
     const tileWidth = Math.floor((width - gap) / 2);
-    return { columns: 2, rows: 2, tileWidth, tileHeight: TILE_HEIGHT, gap, height: 2 * TILE_HEIGHT + gap };
+    const rows = count <= 2 ? 1 : 2;
+    return { columns: 2, rows, tileWidth, tileHeight: TILE_HEIGHT, gap, height: rows * TILE_HEIGHT + (rows - 1) * gap };
   }
+  const cols = Math.max(1, count);
   const tileHeight = Math.max(KID_MIN, Math.min(TILE_HEIGHT, Math.floor(room)));
-  return { columns: 4, rows: 1, tileWidth: Math.floor((width - 3 * gap) / 4), tileHeight, gap, height: tileHeight };
+  return { columns: cols, rows: 1, tileWidth: Math.floor((width - (cols - 1) * gap) / cols), tileHeight, gap, height: tileHeight };
 }
 
 // ---------- captured pieces (DESIGN.md 2.1) ----------
@@ -354,20 +363,33 @@ export interface PortraitBodyPlan {
 }
 
 /**
- * The portrait card body holds the line and the quiet zone's content above the Ask button, and on a
- * short card (Safari, 206 tall) not everything fits. In order: keep it all; let the field stand in for
- * the line; borrow the captured row; drop the field.
+ * Plans the portrait card body. Never hides a real answer (when `keepLine` is true);
+ * only drops the prompt line when tiles are open and vertical room is tight.
  */
-export function portraitBodyPlan(content: number, field: number, lineH: number, regionH: number, capturedRowH: number): PortraitBodyPlan {
+export function portraitBodyPlan(
+  content: number,
+  field: number,
+  lineH: number,
+  regionH: number,
+  capturedRowH: number,
+  keepLine = false,
+): PortraitBodyPlan {
   if (content <= 0) return { hideLine: false, useCapturedRow: false, showField: false };
-  const options: PortraitBodyPlan[] = [
-    { hideLine: false, useCapturedRow: false, showField: field > 0 },
-    { hideLine: true, useCapturedRow: false, showField: field > 0 },
-    { hideLine: false, useCapturedRow: true, showField: field > 0 },
-    { hideLine: true, useCapturedRow: true, showField: field > 0 },
-    { hideLine: true, useCapturedRow: false, showField: false },
-    { hideLine: true, useCapturedRow: true, showField: false },
-  ];
+  const options: PortraitBodyPlan[] = keepLine
+    ? [
+        { hideLine: false, useCapturedRow: false, showField: field > 0 },
+        { hideLine: false, useCapturedRow: true, showField: field > 0 },
+        { hideLine: false, useCapturedRow: false, showField: false },
+        { hideLine: false, useCapturedRow: true, showField: false },
+      ]
+    : [
+        { hideLine: false, useCapturedRow: false, showField: field > 0 },
+        { hideLine: true, useCapturedRow: false, showField: field > 0 },
+        { hideLine: false, useCapturedRow: true, showField: field > 0 },
+        { hideLine: true, useCapturedRow: true, showField: field > 0 },
+        { hideLine: true, useCapturedRow: false, showField: false },
+        { hideLine: true, useCapturedRow: true, showField: false },
+      ];
   for (const o of options) {
     const room = regionH + (o.useCapturedRow ? capturedRowH : 0) - (o.hideLine ? 0 : lineH);
     if (room >= content + (o.showField ? field : 0)) return o;

@@ -4,12 +4,12 @@ import { checkLine, splitSentences } from '../../src/coach/language';
 import { fillTemplate, lineIds, lineTemplates, secretPhrase } from '../../src/coach/lines';
 
 const PIECES = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
-const OPPONENTS = ['Sleepy Cub', 'Curious Fox', 'Steady Badger', 'Sharp Hawk', 'Wise Owl'];
+const OPPONENTS = ['White', 'Black'];
 const SECRETS: SecretKind[] = ['castling', 'enPassant', 'promotion', 'fork', 'pin', 'discoveredCheck'];
 const PIECE_SLOTS = ['piece', 'attacker', 'guard', 'victim', 'behind', 'captured', 'promotion'];
 
 function kidSlots(piece: string, opp: string, secret: string): Record<string, string> {
-  const slots: Record<string, string> = { opp, name: 'Alex', count: 'three', secret };
+  const slots: Record<string, string> = { opp, name: 'Alex', count: 'three', secret, chip: 'Fork', line: 'Attack two pieces.' };
   for (const s of PIECE_SLOTS) slots[s] = piece;
   return slots;
 }
@@ -62,7 +62,7 @@ describe('U16: every Kid line passes language.ts with the longest names', () => 
       }
     }
     expect(failures).toEqual([]);
-    expect(checked).toBeGreaterThan(10_000);
+    expect(checked).toBeGreaterThan(4_000);
   });
 
   it('every Grown-Up line stays within 4 sentences with notation filled in', () => {
@@ -85,10 +85,10 @@ describe('checkLine (DESIGN.md 7.7)', () => {
 
   it('rejects a third sentence, too many words, and a long sentence', () => {
     expect(checkLine('One. Two. Three.', 'kid').problems).toEqual(['sentences: 3 (at most 2)']);
-    const long = 'one two three four five six seven eight nine ten eleven twelve thirteen.';
-    expect(checkLine(long, 'kid').problems).toEqual(['sentence 1 words: 13 (at most 12)']);
-    const many = 'a b c d e f g h i j k l. m n o p q r s t u v w x y.';
-    expect(checkLine(many, 'kid').problems).toContain('words: 25 (at most 24)');
+    const long = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen.';
+    expect(checkLine(long, 'kid').problems).toEqual(['sentence 1 words: 17 (at most 16)']);
+    const many = 'a b c d e f g h i j k l m n o. p q r s t u v w x y z aa bb cc.';
+    expect(checkLine(many, 'kid').problems).toContain('words: 29 (at most 28)');
   });
 
   it('rejects never-list words in their usual forms', () => {

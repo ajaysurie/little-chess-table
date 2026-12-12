@@ -35,7 +35,7 @@ export function boot(): void {
           player: rec?.playerColour ?? 'w',
           mode: st.mode,
           level: st.level,
-          oppName: levelName(st.level),
+          oppName: rec?.playerColour === 'b' ? 'White' : 'Black',
           playerName: st.saved.playerName,
           selected: st.selected,
           lastMovedSquare: lastMine?.to ?? null,
@@ -105,8 +105,4 @@ export function boot(): void {
   );
   void useCoach;
   void currentFen;
-}
-
-function levelName(level: number): string {
-  return ['Sleepy Cub', 'Curious Fox', 'Steady Badger', 'Sharp Hawk', 'Wise Owl'][level - 1] ?? 'Sleepy Cub';
 }

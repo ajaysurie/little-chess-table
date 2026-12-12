@@ -1,6 +1,4 @@
-// The opponent's token (DESIGN.md 3.5, 8.2): a turned wooden disc with sunk walnut pips laid out like
-// a domino, and for level 5 the owl's face inside a brass ring (Wise Owl is Ollie sitting down to play).
-import { OWL_SOURCES, owlFaceBackground, useArtwork } from '../ui/artwork';
+// The opponent's token: a turned wooden disc with sunk walnut pips (1 to 5).
 import { OPPONENTS, pipOffsets } from './railLogic';
 import type { Level } from './railLogic';
 
@@ -13,15 +11,6 @@ export interface LevelTokenProps {
 }
 
 export function LevelToken({ level, size = 56, plain }: LevelTokenProps) {
-  const owl = useArtwork(OWL_SOURCES);
-  if (level === 5 && !plain) {
-    const face = owl.src ? owlFaceBackground(owl.src, size) : null;
-    return (
-      <span className="token token-owl" aria-hidden="true" style={{ width: size, height: size }}>
-        <span className={face ? 'token-face' : 'token-face token-face-fallback'} style={face ?? undefined} />
-      </span>
-    );
-  }
   const pip = Math.round(size * (11 / 56));
   const step = size * 0.205;
   return (

@@ -84,11 +84,9 @@ export async function askModel(
     if (!isSetUp(settings) || opts.signal?.aborted) return null;
     if (!takeCall(opts.storage ?? defaultStorage(), (opts.now ?? Date.now)())) return null;
     const call = CALLS[settings.provider];
-    const outcome = await within(
-      (signal) => call(request, settings, signal),
-      TIME_LIMIT_MS[opts.mode ?? request.mode],
-      opts.signal,
-    );
+    const mode = opts.mode ?? request.mode;
+    const limitMs = request.tier === 'chat' ? (mode === 'kid' ? 4000 : 5500) : TIME_LIMIT_MS[mode];
+    const outcome = await within((signal) => call(request, settings, signal), limitMs, opts.signal);
     return outcome.kind === 'reply' ? acceptReply(outcome.reply, request) : null;
   } catch {
     return null;

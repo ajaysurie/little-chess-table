@@ -23,7 +23,7 @@ import { intentForTile, parseAlternatives, questionFor } from './intents';
 import type { Tile } from './intents';
 import { NO_LINE, hasLine, renderLine } from './lines';
 import { planFor } from './plans';
-import type { CoachPlan, Mark, Mode, ParsedIntent } from './types';
+import type { CoachPlan, ConceptChip, Mark, Mode, ParsedIntent } from './types';
 import { createSpeaker } from './voice/speak';
 import type { Speaker, SpeakerMode } from './voice/speak';
 import { splitSentences } from './llm/checks';
@@ -67,7 +67,7 @@ export interface CoachHost {
 }
 
 export interface FollowUpView {
-  label: 'Show me' | 'Tell me more';
+  label: 'Show me' | 'Tell me more' | 'Another idea';
 }
 
 export interface CoachState {
@@ -75,6 +75,8 @@ export interface CoachState {
   /** the question tiles are up (in tilesOpen, and under an answer) */
   tiles: boolean;
   line: string | null;
+  /** Real chess concept chip displayed above the answer line (e.g. "Develop", "Fork", "Castle") */
+  concept: ConceptChip | null;
   lineKey: number;
   /** the sentence being spoken (the read-along), or null */
   activeSentence: number | null;
@@ -93,18 +95,20 @@ export interface CoachState {
   tile(id: Tile): void;
   /** a final speech result (or __sct.hear): the parser runs over the alternatives */
   hear(alternatives: readonly string[]): void;
-  /** typed text (Grown-Up "Ask anything") */
+  /** typed text ("Ask Ollie anything") */
   ask(text: string): void;
   showMe(): void;
+  /** Speak the current line aloud on demand (even when auto-voice is off) */
+  speakCurrent(): void;
   /** a fixed line from the game (greeting, nudge, badge, demo, game end) */
   say(text: string, opts?: SayOptions): void;
   /** marks with no words (the nudge's show step draws them with its line through say) */
   setMarks(marks: Mark[]): void;
-  /** a piece was touched or a move was made: resting -> idle, the card closes and the marks clear */
+  /** a piece was touched: keeps suggested move arrows on screen until a move is actually played */
   touch(): void;
   /** a tap on the board: open tiles close */
   boardTap(): void;
-  /** the face-down medallion: the hint ladder for that tactic */
+  /** the face-down medallion: the hint for that tactic */
   tacticHint(secret: TacticSecret): void;
   /** the quiet praise: the owl nods with the nod note, no words */
   nod(): void;
@@ -113,10 +117,13 @@ export interface CoachState {
 
 export interface SayOptions {
   marks?: Mark[];
+  concept?: ConceptChip | null;
   /** stays up until the game moves on (greeting, nudge, game end): no 20 s rest */
   persist?: boolean;
   /** keep the tiles up (default: a fixed line takes the card) */
   keepTiles?: boolean;
+  /** unprompted messages (greetings, praise, game end) stay text-only unless explicitly spoken */
+  unprompted?: boolean;
 }
 
 const REST_MS = 20_000;
@@ -294,6 +301,7 @@ function buildLlmRequest(
   draft: string,
   facts: PositionFacts,
   mode: Mode,
+  tier: 'tile' | 'chat' = 'tile',
 ): LlmRequest {
   const squares = new Set<string>();
   const pieces = new Set<string>();
@@ -309,6 +317,8 @@ function buildLlmRequest(
   if (facts.best) {
     moves.add(facts.best.san);
     moves.add(facts.best.uci);
+    const bPiece = tryLoad(facts.fen)?.get(facts.best.uci.slice(0, 2) as Square)?.type;
+    if (bPiece) pieces.add(PIECE_WORDS[bPiece]);
   }
   for (const a of facts.alternatives) {
     moves.add(a.san);
@@ -327,6 +337,10 @@ function buildLlmRequest(
     if (m.to) squares.add(m.to);
     for (const s of m.squares ?? []) squares.add(s);
   }
+  // In free-form chat, allow mentioning any piece type on the board so explanations ("a knight jumps over pawns") aren't rejected.
+  if (tier === 'chat') {
+    for (const p of Object.values(PIECE_WORDS)) pieces.add(p);
+  }
 
   const allowed: LlmAllowed =
     mode === 'kid'
@@ -337,8 +351,17 @@ function buildLlmRequest(
     question,
     facts: {
       plan: { lineId: plan.lineId, ask: Boolean(plan.ask), slots: plan.slots },
+      concept: plan.concept ? { chip: plan.concept.chip, term: plan.concept.term } : undefined,
       inCheck: facts.inCheck,
       phase: facts.phase,
+      opening: facts.opening?.name,
+      lastOpponentMove: facts.lastOpponentMove
+        ? {
+            piece: PIECE_WORDS[facts.lastOpponentMove.piece],
+            san: mode === 'kid' ? undefined : facts.lastOpponentMove.san,
+            purposes: facts.lastOpponentMove.purposes.slice(0, 3),
+          }
+        : undefined,
       myDanger: facts.myDanger.slice(0, 3).map((t) => ({
         piece: PIECE_WORDS[t.victimPiece],
         attacker: PIECE_WORDS[t.attackerPiece],
@@ -355,6 +378,8 @@ function buildLlmRequest(
     },
     draft,
     mode,
+    tier,
+    conceptTerm: plan.concept?.term,
     history: llmHistory.slice(-3),
     allowed,
     factIds: [],
@@ -367,21 +392,29 @@ async function present(
   snap: CoachSnapshot,
   serial: number,
   follow: typeof lastFollow,
-  ctx?: { question: string; facts: PositionFacts },
+  ctx?: { question: string; facts: PositionFacts; tier?: 'tile' | 'chat' },
 ): Promise<void> {
   if (serial !== answerSerial) return;
   const st = useCoach.getState();
-  const draft = render(plan.lineId, snap.mode, { ...plan.slots, name: snap.playerName });
-  const followUp: FollowUpView | null = plan.followUp === 'show-me' ? { label: 'Show me' } : null;
+  const draft = plan.directText ?? render(plan.lineId, snap.mode, { ...plan.slots, name: snap.playerName });
+  const followUp: FollowUpView | null =
+    plan.followUp === 'show-me'
+      ? { label: 'Show me' }
+      : plan.followUp === 'another-idea'
+        ? { label: 'Another idea' }
+        : null;
   lastFollow = followUp ? follow : null;
-  useCoach.setState({ marks: plan.marks, followUp });
+  // Close tiles once a real answer arrives so the coach card never collides with tiles in landscape or portrait.
+  const keepTiles = plan.lineId === 'ask.other';
+  useCoach.setState({ marks: plan.marks, followUp, concept: plan.concept ?? null, tiles: keepTiles });
   if (draft) {
     let text = draft;
     if (ctx && snap.llm && isSetUp(snap.llm)) {
       abortLlm();
       const controller = new AbortController();
       llmAbort = controller;
-      const reply = await askModel(buildLlmRequest(ctx.question, plan, draft, ctx.facts, snap.mode), snap.llm, {
+      const tier = ctx.tier ?? 'tile';
+      const reply = await askModel(buildLlmRequest(ctx.question, plan, draft, ctx.facts, snap.mode, tier), snap.llm, {
         mode: snap.mode,
         signal: controller.signal,
       });
@@ -399,7 +432,6 @@ async function present(
     showLine(text, snap.mode, { persist: false, speak: snap.speak });
     return;
   }
-  // hint step 2: a ring on the piece and no words; the step-1 question stays on the card
   const keep = st.line ?? hintQuestion;
   if (plan.marks.length > 0 && keep) {
     clearTimers();
@@ -477,20 +509,25 @@ async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?
     return;
   }
   if (parsed.intent === 'OTHER') {
-    // no language model: "I can help with these." and the tiles
-    useCoach.setState({ tiles: true });
+    // When no language model is configured, open the tiles as fallback.
+    if (!snap.llm || !isSetUp(snap.llm)) useCoach.setState({ tiles: true });
   }
   if (parsed.intent === 'EXPLAIN' && parsed.topic) {
     const demo = explainDemo(parsed.topic, facts.fen, facts.player, facts.motifs);
     if (demo) host?.startDemo(demo);
   }
-  await present(plan, snap, serial, { kind: 'take', intent: parsed }, { question: askedText, facts });
+  await present(plan, snap, serial, { kind: 'take', intent: parsed }, {
+    question: askedText,
+    facts,
+    tier: parsed.intent === 'OTHER' ? 'chat' : 'tile',
+  });
 }
 
 export const useCoach = create<CoachState>()((set, get) => ({
   phase: 'idle',
   tiles: false,
   line: null,
+  concept: null,
   lineKey: 0,
   activeSentence: null,
   sentenceKey: 0,
@@ -513,16 +550,9 @@ export const useCoach = create<CoachState>()((set, get) => ({
     ++answerSerial;
     clearTimers();
     speaker.stop();
-    const serial = ++speechSerial;
+    ++speechSerial;
     const text = render(st.mic === 'ready' ? 'ask.tiles.mic' : 'ask.tiles', snap.mode, {});
-    set({ phase: 'tilesOpen', tiles: true, followUp: null, line: text, lineKey: st.lineKey + 1, activeSentence: null });
-    // "Tap a question." is part of opening the tiles: spoken, but Ask Ollie still closes them
-    if (text && snap.speak && speechUnlocked) {
-      lastSpoken = text;
-      void speaker.speak(text, snap.mode).then(() => {
-        if (serial === speechSerial && get().phase === 'tilesOpen') set({ activeSentence: null });
-      });
-    }
+    set({ phase: 'tilesOpen', tiles: true, followUp: null, concept: null, line: text, lineKey: st.lineKey + 1, activeSentence: null });
   },
 
   stop() {
@@ -553,7 +583,8 @@ export const useCoach = create<CoachState>()((set, get) => ({
   ask(text) {
     const snap = snapshot();
     if (!snap || !snap.inGame || !text.trim()) return;
-    void answer(parseAlternatives([text], snap.mode));
+    const parsed = parseAlternatives([text], snap.mode);
+    void answer(parsed, { question: text.trim() });
   },
 
   showMe() {
@@ -564,12 +595,29 @@ export const useCoach = create<CoachState>()((set, get) => ({
     else void answer(follow.intent);
   },
 
+  speakCurrent() {
+    const st = get();
+    const snap = snapshot();
+    if (!st.line) return;
+    unlockSpeech();
+    clearTimers();
+    speaker.stop();
+    ++speechSerial;
+    speakNow(st.line, snap?.mode ?? 'kid', st.lineKey, false);
+  },
+
   say(text, opts = {}) {
     const snap = snapshot();
     const mode: Mode = snap?.mode ?? 'kid';
     ++answerSerial;
-    set({ marks: opts.marks ?? [], followUp: null, ...(opts.keepTiles ? {} : { tiles: false }) });
-    showLine(text, mode, { persist: !!opts.persist, speak: snap?.speak ?? true });
+    set({
+      marks: opts.marks ?? [],
+      concept: opts.concept ?? null,
+      followUp: null,
+      ...(opts.keepTiles ? {} : { tiles: false }),
+    });
+    const shouldSpeak = opts.unprompted ? false : (snap?.speak ?? false);
+    showLine(text, mode, { persist: !!opts.persist, speak: shouldSpeak });
   },
 
   setMarks(marks) {
@@ -577,7 +625,13 @@ export const useCoach = create<CoachState>()((set, get) => ({
   },
 
   touch() {
-    if (get().phase === 'idle' && !get().line && get().marks.length === 0 && !get().tiles) return;
+    const st = get();
+    if (st.phase === 'idle' && !st.line && st.marks.length === 0 && !st.tiles) return;
+    // Keep suggested move arrows visible while the player picks up a piece to make the move!
+    if (st.marks.some((m) => m.type === 'arrow-idea')) {
+      if (st.tiles) set({ tiles: false });
+      return;
+    }
     get().close();
   },
 
@@ -606,7 +660,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
     pendingSpeech = null;
     speaker.stop();
     lastFollow = null;
-    set({ phase: 'idle', tiles: false, line: null, activeSentence: null, marks: [], followUp: null });
+    set({ phase: 'idle', tiles: false, line: null, concept: null, activeSentence: null, marks: [], followUp: null });
   },
 }));
 

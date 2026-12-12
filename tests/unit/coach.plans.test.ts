@@ -141,9 +141,9 @@ describe('TAKE', () => {
     expect(second.line).toBe('Your knight can take the knight for free.');
   });
 
-  it('says "I" at level 5, where the owl is the opponent', () => {
-    expect(ask('what can i take', factsFor(U4), 'kid', { level: 5, oppName: 'Wise Owl' }).line).toBe(
-      'I left a piece open. Can you find it?',
+  it('uses the opponent side name at level 5 as well', () => {
+    expect(ask('what can i take', factsFor(U4), 'kid', { level: 5, oppName: 'Black' }).line).toBe(
+      'Black left a piece open. Can you find it?',
     );
   });
 
@@ -182,9 +182,9 @@ describe('WHY', () => {
     expect(line).toBe('Steady Badger is protecting the pawn.');
   });
 
-  it('uses "I" at level 5', () => {
+  it('names White or Black at level 5 too', () => {
     const facts = factsFor(U1, { lastOpponentMove: guarded });
-    expect(ask('why', facts, 'kid', { level: 5, oppName: 'Wise Owl' }).line).toBe('I am protecting the pawn.');
+    expect(ask('why', facts, 'kid', { level: 5, oppName: 'Black' }).line).toBe('Black is protecting the pawn.');
   });
 
   it('draws an attack arrow for attacks-free-piece', () => {

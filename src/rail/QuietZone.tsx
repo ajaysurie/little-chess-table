@@ -60,7 +60,7 @@ export function QuietZone({ x, top, width, height, quiet, fixedRef, infoRoom }: 
   return (
     <div className="quiet" data-testid="quiet-zone" style={{ left: x, top, width, height: Math.max(0, height) }}>
       <div className="quiet-fixed" ref={fixedRef}>
-        {quiet.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + GAP }} />}
+        {quiet.badge && !quiet.tiles && <div className="badge-space" style={{ height: BADGE_HEIGHT + GAP }} />}
         <QuietItems q={quiet} width={width} arrangement="grid" />
       </div>
       <Presence value={quiet.grownup} exitMs={160}>

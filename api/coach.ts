@@ -4,7 +4,8 @@
 // OPENAI_API_KEY is unset so self-hosted static deployments fall back cleanly offline.
 
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
-const DEFAULT_MODEL = process.env.OPENAI_COACH_MODEL?.trim() || 'gpt-6-luna';
+const TILE_MODEL = process.env.OPENAI_COACH_MODEL?.trim() || 'gpt-6-luna';
+const CHAT_MODEL = process.env.OPENAI_CHAT_MODEL?.trim() || 'gpt-6.1-terra';
 const MAX_BODY_BYTES = 16_384;
 const WINDOW_MS = 60 * 60_000;
 const PER_IP_LIMIT = 40;
@@ -67,7 +68,7 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: 'bad-request' }, 400);
   }
 
-  const { instructions, input, schema, schemaName } = payload;
+  const { instructions, input, schema, schemaName, tier } = payload;
   if (
     typeof instructions !== 'string' ||
     typeof input !== 'string' ||
@@ -78,12 +79,13 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: 'bad-request' }, 400);
   }
 
+  const model = tier === 'chat' ? CHAT_MODEL : TILE_MODEL;
   const upstreamBody = {
-    model: DEFAULT_MODEL,
+    model,
     instructions: instructions.slice(0, 4000),
     input: input.slice(0, 10_000),
     text: { format: { type: 'json_schema', name: schemaName.slice(0, 64), strict: true, schema } },
-    reasoning: { effort: /^gpt-6(?:\.\d+)?-(?:terra|luna)\b/.test(DEFAULT_MODEL) ? 'none' : 'low' },
+    reasoning: { effort: /^gpt-6(?:\.\d+)?-(?:terra|luna)\b/.test(model) ? 'none' : 'low' },
     max_output_tokens: 400,
     store: false,
   };

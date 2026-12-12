@@ -117,12 +117,12 @@ describe('tiles and the question shown while the answer is prepared', () => {
     expect(intentForTile('best', 'kid').intent).toBe('HINT');
   });
 
-  it('labels the tiles as section 7.2 does', () => {
+  it('labels the tiles as updated', () => {
     expect(tileLabel('safe', 'kid')).toBe('Is my piece safe?');
     expect(tileLabel('safe', 'kid', { piece: 'n' })).toBe('Is my knight safe?');
-    expect(tileLabel('hint', 'kid')).toBe('Give me a hint');
-    expect(tileLabel('why', 'kid', { oppName: 'Sleepy Cub' })).toBe('Why did Sleepy Cub go there?');
-    expect(tileLabel('why', 'kid', { oppName: 'Wise Owl', level: 5 })).toBe('Why did you go there?');
+    expect(tileLabel('hint', 'kid')).toBe('What do I do now?');
+    expect(tileLabel('why', 'kid', { oppName: 'Black' })).toBe('Why did Black go there?');
+    expect(tileLabel('why', 'kid', { oppName: 'White', level: 5 })).toBe('Why did White go there?');
     expect(tileLabel('take', 'kid')).toBe('What can I take?');
     expect(tileLabel('best', 'grownup')).toBe('Best move?');
     expect(tileLabel('threat', 'grownup')).toBe('What is the threat?');

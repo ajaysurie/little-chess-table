@@ -33,6 +33,11 @@ export interface Threat {
 export type Purpose =
   | 'gift'
   | 'gave-check'
+  | 'fork'
+  | 'pin'
+  | 'skewer'
+  | 'discovered-attack'
+  | 'threatens-mate'
   | 'took-free-piece'
   | 'traded'
   | 'took-piece'
@@ -40,11 +45,18 @@ export type Purpose =
   | 'attacks-free-piece'
   | 'attacks-piece'
   | 'guards-piece'
+  | 'blocks-your-threat'
   | 'castled'
   | 'promoted'
+  | 'early-queen'
+  | 'pawn-chases-piece'
   | 'opened-line'
   | 'developed'
   | 'took-centre'
+  | 'controls-centre'
+  | 'prepares-castling'
+  | 'connects-rooks'
+  | 'rook-to-open-file'
   | 'improved-piece';
 
 /** Squares that go with a purpose, so the coach can draw it. */
@@ -61,7 +73,47 @@ export interface PurposeDetail {
   guardPiece?: PieceSymbol;
   behindSquare?: Square;
   behindPiece?: PieceSymbol;
+  targets?: Square[];
+  pinnedSquare?: Square;
+  threatSan?: string;
 }
+
+export type ConceptId =
+  | 'checkmate'
+  | 'escape-check'
+  | 'fork'
+  | 'pin'
+  | 'skewer'
+  | 'discovered-attack'
+  | 'win-piece'
+  | 'save-piece'
+  | 'defend'
+  | 'castle'
+  | 'promote'
+  | 'chase-queen'
+  | 'develop'
+  | 'center'
+  | 'open-diagonal'
+  | 'open-file'
+  | 'connect-rooks'
+  | 'trade'
+  | 'check'
+  | 'activate';
+
+/** Real chess concepts that earn a stamp in the player's notebook when played unprompted. */
+export type StampKind =
+  | 'develop'
+  | 'center'
+  | 'castle'
+  | 'defend'
+  | 'chase-queen'
+  | 'fork'
+  | 'pin'
+  | 'discovered-attack'
+  | 'win-piece'
+  | 'open-diagonal'
+  | 'connect-rooks'
+  | 'promote';
 
 export interface MoveFacts {
   san: string;

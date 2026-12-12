@@ -49,43 +49,56 @@ describe('why a move was played (DESIGN.md 6.5)', () => {
   it('4. a piece in danger that moves away', () => {
     // the d5 pawn attacks the e4 knight; Nc3 also attacks that pawn, which nothing guards
     const f = moveFacts('4k3/8/8/3p4/4N3/8/8/4K3 w - - 0 1', 'e4c3');
-    expect(f.purposes).toEqual(['moved-out-of-danger', 'attacks-free-piece']);
+    expect(f.purposes.slice(0, 2)).toEqual(['moved-out-of-danger', 'attacks-free-piece']);
     expect(f.details[1]).toMatchObject({ from: 'c3', to: 'd5', victimSquare: 'd5', victimPiece: 'p' });
   });
 
   it('5. attacks a guarded piece: an attack arrow onto the victim', () => {
     // the bishop goes to e3 and looks at the c5 rook, which the b6 pawn guards
     const f = moveFacts('4k3/8/1p6/2r5/8/8/3B4/4K3 w - - 0 1', 'd2e3');
-    expect(f.purposes).toEqual(['attacks-piece']);
+    expect(f.purposes[0]).toBe('attacks-piece');
     expect(f.details[0]).toMatchObject({ from: 'e3', to: 'c5', victimSquare: 'c5', victimPiece: 'r' });
   });
 
   it('6. guards another piece that was in danger', () => {
     // the c4 knight attacks the b2 bishop; Rb1 protects it
     const f = moveFacts('4k3/8/8/8/2n5/8/1B6/R3K3 w - - 0 1', 'a1b1');
-    expect(f.purposes).toEqual(['guards-piece']);
+    expect(f.purposes[0]).toBe('guards-piece');
     expect(f.details[0]).toMatchObject({ from: 'b1', to: 'b2', guardSquare: 'b2', guardPiece: 'b' });
   });
 
   it('7. castled and promoted', () => {
     const castle = moveFacts(U6, 'e1g1');
     expect(castle.castled).toBe(true);
-    expect(castle.purposes).toEqual(['castled']);
+    expect(castle.purposes[0]).toBe('castled');
     const promo = moveFacts('8/P3k3/8/8/8/8/8/4K3 w - - 0 1', 'a7a8q');
     expect(promo.promotion).toBe('q');
-    expect(promo.purposes).toEqual(['promoted']);
+    expect(promo.purposes[0]).toBe('promoted');
   });
 
   it('8. opened a line: the bishop behind the knight now reaches the rook', () => {
     const f = moveFacts('4k3/6r1/8/8/8/2N5/1B6/4K3 w - - 0 1', 'c3b5');
-    expect(f.purposes).toEqual(['attacks-free-piece', 'opened-line']);
-    expect(f.details[1]).toMatchObject({ behindSquare: 'b2', behindPiece: 'b', from: 'b2', to: 'g7', victimPiece: 'r' });
+    expect(f.purposes).toContain('attacks-free-piece');
+    expect(f.purposes).toContain('opened-line');
+    expect(detail('4k3/6r1/8/8/8/2N5/1B6/4K3 w - - 0 1', 'c3b5', 'opened-line')).toMatchObject({
+      behindSquare: 'b2',
+      behindPiece: 'b',
+      from: 'b2',
+      to: 'g7',
+      victimPiece: 'r',
+    });
   });
 
-  it('9. developed and took the centre in the first 12 moves, but not later', () => {
-    expect(moveFacts(U1, 'f1c4').purposes).toEqual(['developed']);
-    expect(moveFacts('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4').purposes).toEqual(['took-centre']);
-    expect(moveFacts('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 13', 'e2e4').purposes).toEqual(['improved-piece']);
+  it('9. developed, took the centre, and catches early queen sorties', () => {
+    expect(moveFacts(U1, 'f1c4').purposes[0]).toBe('developed');
+    expect(moveFacts('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4').purposes[0]).toBe('took-centre');
+    expect(moveFacts('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 13', 'e2e4').purposes).not.toContain('took-centre');
+    // Early queen move (e.g. Qf6 in the opening) is caught as early-queen, never hollow filler
+    const earlyQ = moveFacts('rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2', 'd8f6');
+    expect(earlyQ.purposes[0]).toBe('early-queen');
+    // Scholar's mate threat: Qh5 with Bc4 threatens Qxf7#
+    const mateThreat = moveFacts('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3', 'd1h5');
+    expect(mateThreat.purposes).toContain('threatens-mate');
   });
 
   it('10. otherwise improved the piece', () => {

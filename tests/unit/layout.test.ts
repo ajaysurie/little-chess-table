@@ -45,8 +45,8 @@ describe('U21: layout math (DESIGN.md 2.2)', () => {
 
   const portrait: [number, number, number, number, number][] = [
     // vw, vh, S, B, card height
-    [820, 1180, 93, 784, 264],
-    [820, 1106, 91, 768, 206],
+    [820, 1180, 93, 784, 268],
+    [820, 1106, 90, 760, 218],
   ];
   for (const [vw, vh, S, B, cardH] of portrait) {
     it(`${vw} x ${vh} portrait: S ${S}, B ${B}, card ${cardH} tall`, () => {
@@ -57,7 +57,7 @@ describe('U21: layout math (DESIGN.md 2.2)', () => {
       expect(l.regions.card.height).toBe(cardH);
       expect(l.regions.card.width).toBe(B);
       expect(l.board.y).toBe(92);
-      expect(l.regions.card.y).toBe(92 + B + 20);
+      expect(l.regions.card.y).toBe(92 + B + 16);
     });
   }
 });
@@ -140,23 +140,25 @@ describe('layout placement', () => {
     }
     expect(r.opponentRow.x + r.opponentRow.width).toBeLessThan(r.shelf.x);
     expect(r.shelf.x + r.shelf.width).toBeLessThan(r.knobHit.x);
-    expect(r.cardOwl.width).toBe(230);
-    expect(r.ask.height).toBe(72);
-    expect(r.capturedOpponent.height).toBe(26);
-    expect(r.capturedPlayer.height).toBe(26);
+    expect(r.cardOwl.width).toBe(220);
+    expect(r.ask.height).toBe(68);
+    expect(r.capturedOpponent.height).toBe(24);
+    expect(r.capturedPlayer.height).toBe(24);
     expect(inside(r.capturedPlayer, r.card)).toBe(true);
     expect(inside(r.ask, r.card)).toBe(true);
-    expect(r.capturedOpponent.y + 26).toBeLessThanOrEqual(l.board.y);
+    expect(r.capturedOpponent.y + 24).toBeLessThanOrEqual(l.board.y);
+    expect(overlaps(r.capturedOpponent, r.opponentRow)).toBe(false);
   });
 
-  it('below 600 wide: frame 10, top strip 72, no shelf labels, still inside the viewport', () => {
+  it('below 600 wide: frame 10, top strip 86, captured pieces never overlap opponent row', () => {
     const l = computeLayout(390, 844);
     expect(l.compact).toBe(true);
     expect(l.frame).toBe(10);
-    expect(l.board.y).toBe(72);
+    expect(l.board.y).toBe(86);
     expect(l.regions.shelfLabels).toBeNull();
     expect(inside(l.board, viewport(l))).toBe(true);
     expect(inside(l.regions.card, viewport(l))).toBe(true);
+    expect(overlaps(l.regions.capturedOpponent, l.regions.opponentRow)).toBe(false);
   });
 
   it('safe-area insets widen the outer margins without changing the iPad numbers', () => {

@@ -439,7 +439,92 @@ function whyPlan(ctx: PlanContext): CoachPlan {
   // When the facts lack a square the line needs, say the plain thing that is still true.
   let said: Purpose = purpose;
 
+  const conceptByPurpose: Partial<Record<Purpose, { chip: string; term: string }>> = {
+    fork: { chip: 'Fork', term: 'fork' },
+    pin: { chip: 'Pin', term: 'pin' },
+    skewer: { chip: 'Skewer', term: 'skewer' },
+    'discovered-attack': { chip: 'Discovered attack', term: 'discovered' },
+    'threatens-mate': { chip: 'Checkmate threat', term: 'checkmate' },
+    'early-queen': { chip: 'Early queen', term: 'develop' },
+    'pawn-chases-piece': { chip: 'Pawn attack', term: 'pawn' },
+    'gave-check': { chip: 'Check', term: 'check' },
+    'took-free-piece': { chip: 'Free capture', term: 'capture' },
+    traded: { chip: 'Trade', term: 'trade' },
+    'took-piece': { chip: 'Capture', term: 'capture' },
+    'attacks-free-piece': { chip: 'Threat', term: 'protect' },
+    'attacks-piece': { chip: 'Attack', term: 'attack' },
+    'guards-piece': { chip: 'Defend', term: 'defend' },
+    castled: { chip: 'Castle', term: 'castle' },
+    promoted: { chip: 'Promote', term: 'promote' },
+    'opened-line': { chip: 'Open line', term: 'line' },
+    developed: { chip: 'Develop', term: 'develop' },
+    'took-centre': { chip: 'Center', term: 'center' },
+    'controls-centre': { chip: 'Center', term: 'center' },
+    'prepares-castling': { chip: 'Prepare castle', term: 'castle' },
+    'connects-rooks': { chip: 'Connect rooks', term: 'rooks' },
+    'rook-to-open-file': { chip: 'Open file', term: 'file' },
+  };
+
   switch (purpose) {
+    case 'fork': {
+      const from = d.from ?? mv.to;
+      for (const target of (d.targets ?? []).slice(0, MAX.arrows)) {
+        marks.push(link('arrow-attack', from, target), ring('danger', target));
+      }
+      break;
+    }
+    case 'pin':
+    case 'skewer': {
+      const from = d.from ?? mv.to;
+      const pinned = d.pinnedSquare ?? d.victimSquare ?? d.to;
+      const behind = d.behindSquare;
+      const victim = d.victimPiece ?? pieceAt(pinned);
+      const back = d.behindPiece ?? pieceAt(behind);
+      if (!pinned || !victim || !back) {
+        said = 'improved-piece';
+        break;
+      }
+      marks.push(link('arrow-attack', from, pinned), ring('danger', pinned));
+      slots.victim = name(victim);
+      slots.behind = name(back);
+      break;
+    }
+    case 'discovered-attack': {
+      const behind = d.behindSquare ?? d.from;
+      const behindPiece = d.behindPiece ?? pieceAt(behind);
+      const target = d.victimSquare ?? d.to;
+      if (!behindPiece) {
+        said = 'improved-piece';
+        break;
+      }
+      slots.behind = name(behindPiece);
+      if (behind && target && behind !== target) marks.push(link('arrow-attack', behind, target));
+      break;
+    }
+    case 'threatens-mate': {
+      const from = d.from ?? mv.to;
+      const to = d.to ?? d.victimSquare;
+      if (from && to && from !== to) marks.push(link('arrow-attack', from, to));
+      if (d.victimSquare) marks.push(ring('danger', d.victimSquare));
+      slots.reply = d.threatSan ?? mv.san;
+      break;
+    }
+    case 'pawn-chases-piece': {
+      const from = d.from ?? mv.to;
+      const to = d.victimSquare ?? d.to;
+      const victim = d.victimPiece ?? pieceAt(to);
+      if (!to || !victim) {
+        said = 'improved-piece';
+        break;
+      }
+      marks.push(link('arrow-attack', from, to), ring('danger', to));
+      slots.victim = name(victim);
+      break;
+    }
+    case 'early-queen': {
+      marks.push(ring('focus', mv.to));
+      break;
+    }
     case 'attacks-free-piece':
     case 'attacks-piece': {
       const from = d.from ?? mv.to;
@@ -507,7 +592,14 @@ function whyPlan(ctx: PlanContext): CoachPlan {
     default:
       break;
   }
-  return { marks, lineId: opponentLineId(`why.${said}`, level), slots };
+  const concept = conceptByPurpose[said];
+  const grownupDetail = renderLine(opponentLineId(`why.${said}`, level), 'grownup', slots);
+  return {
+    marks,
+    lineId: opponentLineId(`why.${said}`, level),
+    slots,
+    ...(concept ? { concept: { ...concept, detail: grownupDetail } } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -543,7 +635,16 @@ function winningPlan(ctx: PlanContext): CoachPlan {
 function explainPlan(intent: ParsedIntent, ctx: PlanContext): CoachPlan {
   const topic = intent.topic;
   if (!topic) return { marks: [], lineId: 'ask.other', slots: {} };
-  if (topic === 'check' || topic === 'checkmate' || topic === 'stalemate') {
+  if (
+    topic === 'check' ||
+    topic === 'checkmate' ||
+    topic === 'stalemate' ||
+    topic === 'skewer' ||
+    topic === 'discoveredAttack' ||
+    topic === 'develop' ||
+    topic === 'center' ||
+    topic === 'trade'
+  ) {
     return { marks: [], lineId: `explain.${topic}`, slots: {} };
   }
   // The board demo comes from explainDemo(); its line and slots are the answer.

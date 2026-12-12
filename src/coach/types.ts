@@ -46,6 +46,8 @@ export interface Mark {
   piece?: string;
   /** step number */
   n?: number;
+  /** softer secondary suggestion arrow */
+  faint?: boolean;
 }
 
 export type Intent =
@@ -71,6 +73,11 @@ export type ExplainTopic =
   | 'promotion'
   | 'fork'
   | 'pin'
+  | 'skewer'
+  | 'discoveredAttack'
+  | 'develop'
+  | 'center'
+  | 'trade'
   | 'check'
   | 'checkmate'
   | 'stalemate';
@@ -87,15 +94,28 @@ export interface ParsedIntent {
 /** A line id from Appendix B, such as 'safe.free' or 'hint.take.3'. */
 export type LineId = string;
 
+export interface ConceptChip {
+  /** Short title shown on Ollie's card: "Develop", "Fork", "Castle", "Chase the queen"... */
+  chip: string;
+  /** Real chess keyword this move teaches */
+  term: string;
+  /** Optional grown-up detail revealed when tapping/long-pressing the chip */
+  detail?: string;
+}
+
 export interface CoachPlan {
   /** drawn the moment the plan exists */
   marks: Mark[];
   lineId: LineId;
   slots: Record<string, string>;
+  /** Direct pre-composed text (used by concept-driven suggestions so the line always matches the concept). */
+  directText?: string;
+  /** Concept badge displayed on Ollie's card */
+  concept?: ConceptChip;
   /** the coach asks before it shows (take.ask, first hint step) */
   ask?: boolean;
   /** at most one small follow-up button */
-  followUp?: 'show-me' | 'tell-more';
+  followUp?: 'show-me' | 'tell-more' | 'another-idea';
   /** ids of facts a language model may name in `show` */
   factIds?: string[];
 }

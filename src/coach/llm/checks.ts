@@ -16,7 +16,7 @@ export interface LengthLimits {
 }
 
 export const LENGTH_LIMITS: Readonly<Record<Mode, LengthLimits>> = {
-  kid: { sentences: 2, words: 24, wordsPerSentence: 12 },
+  kid: { sentences: 2, words: 28, wordsPerSentence: 16 },
   grownup: { sentences: 4, words: Number.POSITIVE_INFINITY, wordsPerSentence: Number.POSITIVE_INFINITY },
 };
 
@@ -92,10 +92,10 @@ export function parseReply(raw: unknown): LlmReply | null {
   return { say: text, show: [...new Set(show)] };
 }
 
-/** Runs the five checks in order and reports the first that fails. */
+/** Runs the checks in order and reports the first that fails. */
 export function checkReply(
   raw: unknown,
-  request: Pick<LlmRequest, 'mode' | 'allowed' | 'factIds' | 'draft'>,
+  request: Pick<LlmRequest, 'mode' | 'allowed' | 'factIds' | 'draft' | 'conceptTerm' | 'tier'>,
 ): CheckResult {
   const reply = parseReply(raw);
   if (!reply) return { ok: false, check: 'schema', detail: 'not {"say": string, "show": string[]}' };
@@ -114,13 +114,36 @@ export function checkReply(
     const word = kidWordProblem(reply.say);
     if (word) return { ok: false, check: 'words', detail: word };
   }
+
+  // Never let the model hallucinate a specific tactic name (fork, pin, skewer, discovered, stalemate)
+  // that was not in the verified draft or concept term (unless answering an open-ended chat question).
+  if (request.tier !== 'chat') {
+    const phantom = phantomTactic(reply.say, request.draft, request.conceptTerm);
+    if (phantom) return { ok: false, check: 'words', detail: `unverified tactic "${phantom}"` };
+  }
   return { ok: true, reply };
+}
+
+const TACTIC_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['fork', /\bfork(?:s|ed|ing)?\b/i],
+  ['pin', /\bpin(?:s|ned|ning)?\b/i],
+  ['skewer', /\bskewer(?:s|ed|ing)?\b/i],
+  ['discovered', /\bdiscovered\b/i],
+  ['en passant', /\ben passant\b/i],
+];
+
+function phantomTactic(say: string, draft: string | undefined, conceptTerm: string | undefined): string | undefined {
+  const allowedSource = `${draft ?? ''} ${conceptTerm ?? ''}`;
+  for (const [label, re] of TACTIC_WORDS) {
+    if (re.test(say) && !re.test(allowedSource)) return label;
+  }
+  return undefined;
 }
 
 /** The reply when every check passes, else null. */
 export function acceptReply(
   raw: unknown,
-  request: Pick<LlmRequest, 'mode' | 'allowed' | 'factIds' | 'draft'>,
+  request: Pick<LlmRequest, 'mode' | 'allowed' | 'factIds' | 'draft' | 'conceptTerm' | 'tier'>,
 ): LlmReply | null {
   const result = checkReply(raw, request);
   return result.ok ? result.reply : null;

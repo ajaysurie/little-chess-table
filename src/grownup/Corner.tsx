@@ -157,7 +157,7 @@ export function Corner(p: CornerProps) {
                 <Toggle label="Deeper tactics" note="Also speaks up when a move loses a lot later on." on={s.deeperTactics} onChange={(v) => set('deeperTactics', v)} />
               </div>
             )}
-            <Toggle label="Keep it close" note="Cub and Fox go easier when the player falls behind." on={s.keepItClose} onChange={(v) => set('keepItClose', v)} />
+            <Toggle label="Keep it close" note="Levels 1 and 2 go easier when the player falls behind." on={s.keepItClose} onChange={(v) => set('keepItClose', v)} />
             <Toggle label="Ollie's voice" on={s.speak} onChange={(v) => set('speak', v)} testId="set-voice" />
             {s.speak && (
               <div className="sub">

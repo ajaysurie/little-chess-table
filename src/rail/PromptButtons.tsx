@@ -40,9 +40,13 @@ export function practiceEndPrompt(onBack: () => void, onMore: () => void): Promp
   };
 }
 
-/** After any ending (4.4): one main button, "Play again"; `celebrate` after a win. */
-export function playAgainPrompt(onPress: () => void, celebrate = false): PromptModel {
-  return { main: { label: 'Play again', testId: 'play-again', onPress }, celebrate };
+/** After any ending: "Play again" plus an optional "Best move" replay button. */
+export function playAgainPrompt(onPress: () => void, celebrate = false, onBestMove?: () => void): PromptModel {
+  return {
+    main: { label: 'Play again', testId: 'play-again', onPress },
+    ...(onBestMove ? { second: { label: 'Best move', testId: 'best-move-replay', onPress: onBestMove } } : {}),
+    celebrate,
+  };
 }
 
 export interface PromptButtonsProps {

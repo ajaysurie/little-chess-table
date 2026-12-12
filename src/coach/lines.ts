@@ -31,8 +31,8 @@ const BASE: Record<string, LineDef> = {
   'moment.fixed': { kid: 'You looked again and saved your {piece}.' },
   'moment.castled': { kid: 'You castled and kept your king safe.' },
   'moment.none': { kid: 'Good game.' },
-  'ask.tiles': { kid: 'Tap a question.', grownup: 'Tap a question, or type one.' },
-  'ask.tiles.mic': { kid: 'Tap a question. Or hold my button and talk.' },
+  'ask.tiles': { kid: 'Tap a question, or ask me anything.', grownup: 'Tap a question, or type one.' },
+  'ask.tiles.mic': { kid: 'Tap a question, type one, or hold to talk.' },
   'ask.unheard': { kid: 'I did not hear you. Tap a question.' },
   'ask.other': { kid: 'I can help with these.', grownup: 'I can answer questions about this game.' },
   'safe.check': { kid: 'Your king is in check. Help him first.', grownup: 'You are in check. Deal with that first.' },
@@ -104,15 +104,65 @@ const BASE: Record<string, LineDef> = {
     kid: 'The pawn reached the end. It became a {promotion}.',
     grownup: 'The pawn promoted to a {promotion}.',
   },
+  'why.fork': {
+    kid: 'Watch out — {opp} played a fork! One piece attacks two of yours.',
+    grownup: '{san} is a fork, attacking two targets at once.',
+  },
+  'why.pin': {
+    kid: 'That is a pin! Your {victim} is pinned in front of your {behind}.',
+    grownup: '{san} pins your {victim} against your {behind}.',
+  },
+  'why.skewer': {
+    kid: 'That is a skewer! Move your {victim}, then protect your {behind}.',
+    grownup: '{san} skewers your {victim} and {behind}.',
+  },
+  'why.discovered-attack': {
+    kid: 'A discovered attack! Moving that piece opened an attack for their {behind}.',
+    grownup: '{san} creates a discovered attack with the {behind}.',
+  },
+  'why.threatens-mate': {
+    kid: 'Checkmate threat — {opp} wants to mate your king next! Block or defend!',
+    grownup: '{san} threatens checkmate ({reply}). Defend or block immediately.',
+  },
+  'why.early-queen': {
+    kid: '{opp} brought the queen out early. You can chase her while you develop!',
+    grownup: '{san} brings the queen out early. Develop your pieces while chasing her.',
+  },
+  'why.pawn-chases-piece': {
+    kid: '{opp} pushed a pawn to chase your {victim}. Move it to safety!',
+    grownup: '{san} chases your {victim} with a pawn. Find a safe square.',
+  },
   'why.opened-line': {
-    kid: 'The {piece} stepped away. Now the {behind} can see further.',
+    kid: 'The {piece} stepped away to open a line for the {behind}.',
     grownup: '{san} opens the line of the {behind}.',
   },
-  'why.developed': { kid: '{opp} is bringing a new piece into the game.', grownup: '{san} develops a piece.' },
-  'why.took-centre': { kid: '{opp} wants space in the middle of the board.', grownup: '{san} claims central space.' },
+  'why.developed': {
+    kid: '{opp} developed the {piece} into the game. Keep developing your pieces too!',
+    grownup: '{san} develops the {piece}.',
+  },
+  'why.took-centre': {
+    kid: '{opp} claimed space in the center. Fight back for the center!',
+    grownup: '{san} claims central space.',
+  },
+  'why.controls-centre': {
+    kid: '{opp} is aiming at the center squares. Fight for the center too!',
+    grownup: '{san} adds control over the center.',
+  },
+  'why.prepares-castling': {
+    kid: '{opp} cleared space to castle. Think about castling your king too!',
+    grownup: '{san} clears the back rank to prepare castling.',
+  },
+  'why.connects-rooks': {
+    kid: '{opp} connected the rooks so they protect each other.',
+    grownup: '{san} connects the rooks on the back rank.',
+  },
+  'why.rook-to-open-file': {
+    kid: '{opp} placed a rook on an open file to control the lane.',
+    grownup: '{san} brings the rook to an open file.',
+  },
   'why.improved-piece': {
-    kid: '{opp} is getting the {piece} to a better square.',
-    grownup: '{san} improves the {piece}. No direct threat.',
+    kid: '{opp} made a quiet move with no threat. Your turn to make a plan!',
+    grownup: '{san} is a quiet move with no direct threat. Improve your position.',
   },
   'winning.ahead': { kid: 'You have more pieces. Keep them safe.', grownup: 'You are ahead: {score}.' },
   'winning.even': { kid: 'It is even.', grownup: 'About equal: {score}.' },
@@ -188,7 +238,13 @@ const BASE: Record<string, LineDef> = {
   'explain.check': { kid: 'Check means the king is attacked. He must get safe.' },
   'explain.checkmate': { kid: 'Checkmate means the king is attacked and cannot get safe.' },
   'explain.stalemate': { kid: 'Stalemate means no move is left, and the king is not attacked.' },
+  'explain.skewer': { kid: 'A skewer attacks a valuable piece so you can win the one behind it.' },
+  'explain.discoveredAttack': { kid: 'A discovered attack moves one piece to uncover an attack behind it.' },
+  'explain.develop': { kid: 'Developing means bringing your knights and bishops off the back row.' },
+  'explain.center': { kid: 'Controlling the center gives your pieces more room to reach the whole board.' },
+  'explain.trade': { kid: 'A trade swaps pieces of equal value, like a knight for a bishop.' },
   'explain.piece': { kid: 'The {piece} moves like this.' },
+  'game.bestMove': { kid: 'Your best move: {chip}! {line}', grownup: 'Best move of the game: {chip}. {line}' },
   'practice.spot': { kid: 'One of your pieces is in danger. Tap it.' },
   'practice.save': { kid: 'Your {piece} is in danger. Save it.' },
   'practice.spot-save': { kid: 'Something is in danger. Save it.' },
@@ -266,7 +322,7 @@ const FIRST_PERSON: Record<string, string> = {
   'why.castled': 'I castled. My king is hiding behind the pawns.',
   'why.developed': 'I am bringing a new piece into the game.',
   'why.took-centre': 'I want space in the middle of the board.',
-  'why.improved-piece': 'I am getting my {piece} to a better square.',
+  'why.improved-piece': 'That was a quiet move with no threat. Your turn to make a plan!',
 };
 
 const LINES: Record<string, LineDef> = { ...BASE };
@@ -275,9 +331,9 @@ for (const [base, kid] of Object.entries(FIRST_PERSON)) {
   LINES[`${base}.me`] = def.grownup ? { kid, grownup: def.grownup } : { kid };
 }
 
-/** The id to use for a line about the opponent's play: the first-person one at level 5, when it exists. */
-export function opponentLineId(base: LineId, level: number): LineId {
-  return level === 5 && LINES[`${base}.me`] ? `${base}.me` : base;
+/** Returns the base line id (Ollie is always the coach on the side, talking about White and Black). */
+export function opponentLineId(base: LineId, _level: number): LineId {
+  return base;
 }
 
 export function hasLine(id: LineId, mode?: Mode): boolean {

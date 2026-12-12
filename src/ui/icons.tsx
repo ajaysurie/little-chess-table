@@ -155,3 +155,24 @@ export function SendIcon(p: IconProps) {
     </Icon>
   );
 }
+
+/** Speaker on: Ollie's voice toggle */
+export function SpeakerOnIcon(p: IconProps) {
+  return (
+    <Icon {...p}>
+      <path d="M4.5 9.5 H8 L12.5 5.8 V18.2 L8 14.5 H4.5 Z" />
+      <path d="M15.8 9.2 A4.2 4.2 0 0 1 15.8 14.8" />
+      <path d="M18.4 6.8 A7.4 7.4 0 0 1 18.4 17.2" />
+    </Icon>
+  );
+}
+
+/** Speaker off (muted): Ollie's voice toggle */
+export function SpeakerOffIcon(p: IconProps) {
+  return (
+    <Icon {...p}>
+      <path d="M4.5 9.5 H8 L12.5 5.8 V18.2 L8 14.5 H4.5 Z" />
+      <path d="M15.6 9.4 L20.2 14.6 M20.2 9.4 L15.6 14.6" />
+    </Icon>
+  );
+}

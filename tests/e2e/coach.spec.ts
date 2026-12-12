@@ -10,8 +10,8 @@ function withinKidLimits(line: string): void {
   const sentences = line.split(/(?<=[.?!])\s+/).filter((s) => s.trim().length > 0);
   const words = line.split(/\s+/).filter(Boolean);
   expect(sentences.length, line).toBeLessThanOrEqual(2);
-  expect(words.length, line).toBeLessThanOrEqual(24);
-  for (const s of sentences) expect(s.split(/\s+/).filter(Boolean).length, s).toBeLessThanOrEqual(12);
+  expect(words.length, line).toBeLessThanOrEqual(28);
+  for (const s of sentences) expect(s.split(/\s+/).filter(Boolean).length, s).toBeLessThanOrEqual(16);
   expect(line).not.toMatch(NEVER);
   expect(line).not.toMatch(/\b[a-h][1-8]\b/);
 }
@@ -83,28 +83,27 @@ test('E11 Grown-Up mode: the nudge is off by default', async ({ app, page }) => 
   await expect(page.getByTestId('nudge-retry')).toHaveCount(0);
 });
 
-test('E12 Ask Ollie, Give me a hint x3: a question first, then a glowing idea arrow that is a legal move', async ({ app, page }) => {
+test('E12 Ask Ollie, What do I do now?: 1-tap suggested move, concept chip, arrow persists while picking up piece', async ({ app, page }) => {
   await app.open();
   await app.loadFen(U6);
   await app.tap(page.getByTestId('ask-coach'));
+  await expect(page.getByTestId('tile-hint')).toBeVisible();
+  await expect(page.getByTestId('tile-why')).toBeVisible();
   await expect(page.getByTestId('tile-safe')).toBeVisible();
-  await expect(page.getByTestId('tile-take')).toBeVisible();
+  await expect(page.getByTestId('ask-text')).toBeVisible();
   await app.shot('07-tiles-open');
   await app.tap(page.getByTestId('tile-hint'));
   await expect(page.getByTestId('coach-line')).toBeVisible();
+  await expect(page.getByTestId('concept-chip')).toBeVisible();
   withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
-  expect(await app.marks()).toEqual([]);
-  for (let press = 2; press <= 3; press++) {
-    await openTiles(app);
-    await app.tap(page.getByTestId('tile-hint'));
-    await page.waitForTimeout(400);
-    withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
-  }
-  const idea = page.locator('[data-testid="mark-arrow"][data-kind="idea"]');
-  await expect(idea).toHaveCount(1);
-  const from = (await idea.getAttribute('data-from')) ?? '';
-  const to = (await idea.getAttribute('data-to')) ?? '';
+  const primary = page.locator('[data-testid="mark-arrow"][data-kind="idea"]:not([data-faint="true"])');
+  await expect(primary).toHaveCount(1);
+  const from = (await primary.getAttribute('data-from')) ?? '';
+  const to = (await primary.getAttribute('data-to')) ?? '';
   expect(isLegal(U6, from + to)).toBe(true);
+  // Picking up the suggested piece keeps the idea arrow visible on screen
+  await app.tapSquare(from);
+  await expect(primary).toHaveCount(1);
   await app.shot('08-hint-step-3');
 });
 
@@ -133,22 +132,22 @@ test('safety answer with guard lines: an attacked but protected knight', async (
   await app.shot('10-safety-guarded');
 });
 
-test('E14 What can I take?: a question first, then the target ring and the arrow', async ({ app, page }) => {
+test('E14 Free piece spotted right away via What do I do now?', async ({ app, page }) => {
   await app.open();
   await app.loadFen(U4);
   await app.tap(page.getByTestId('ask-coach'));
-  await app.tap(page.getByTestId('tile-take'));
+  await app.tap(page.getByTestId('tile-hint'));
   await expect(page.getByTestId('coach-line')).toBeVisible();
-  expect(await app.marks()).toEqual([]);
-  await openTiles(app);
-  await app.tap(page.getByTestId('tile-take'));
   await expect(page.locator('[data-testid="mark-target"][data-square="e4"]')).toHaveCount(1);
   await expect(arrow(page, 'c3', 'e4')).toHaveCount(1);
 });
 
-test('E15 voice (mocked): "is my night safe" gives the same answer as the tile', async ({ app, page }) => {
+test('E15 voice toggle (off by default, turning on speaks answers)', async ({ app, page }) => {
   await app.open();
   await app.loadFen(E13);
+  await expect(page.getByTestId('voice-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await app.tap(page.getByTestId('voice-toggle'));
+  await expect(page.getByTestId('voice-toggle')).toHaveAttribute('aria-pressed', 'true');
   const before = (await app.spoken()).length;
   await app.call('hear', 'is my night safe');
   await expect(page.locator('[data-testid="mark-danger"][data-square="g5"]')).toHaveCount(1);

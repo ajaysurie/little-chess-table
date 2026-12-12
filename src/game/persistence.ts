@@ -1,6 +1,6 @@
 // Saved data (DESIGN.md 9.4): one JSON value in localStorage under `sct.v1`, written at most once a second
 // and when the page is hidden. An unknown version starts clean and keeps the old value under `sct.backup`.
-import type { SecretKind } from '../chess/types';
+import type { SecretKind, StampKind } from '../chess/types';
 
 export type ModeKey = 'kid' | 'grownup';
 export type Level = 1 | 2 | 3 | 4 | 5;
@@ -46,6 +46,12 @@ export interface SavedSecret {
   badges: number;
 }
 
+export interface SavedStamp {
+  fen: string;
+  uci: string;
+  count: number;
+}
+
 export interface PracticeSaved {
   tiers: Record<string, { tier: number; last: boolean[] }>;
   pool: { fenBefore: string; move: string; victim: string; solvedFirstTry: number }[];
@@ -58,9 +64,12 @@ export interface Saved {
   playerName: string;
   profiles: Record<ModeKey, Profile>;
   secrets: Partial<Record<SecretKind, SavedSecret>>;
+  stamps: Partial<Record<StampKind, SavedStamp>>;
   practice: PracticeSaved;
   voice: { listen: boolean; voiceURI?: string; rate: number; lang: string };
   llm: { provider: 'none' | 'builtin' | 'anthropic' | 'openai' | 'gemini' | 'custom'; key?: string; model?: string; url?: string };
+  /** Schema migration flag: upgrades pre-builtin saves (provider: 'none') once to 'builtin' and defaults voice off. */
+  migratedV2?: boolean;
 }
 
 export const STORAGE_KEY = 'lct.v1';
@@ -73,7 +82,7 @@ export function defaultSettings(mode: ModeKey): Settings {
     nudgePawns: false,
     deeperTactics: false,
     keepItClose: kid,
-    speak: kid,
+    speak: false,
     whisperBar: false,
     moveList: !kid,
     coordinates: true,
@@ -93,9 +102,11 @@ export function defaultSaved(): Saved {
       grownup: { level: 3, settings: defaultSettings('grownup'), ladder: { winsInRow: 0, lossesInRow: 0 } },
     },
     secrets: {},
+    stamps: {},
     practice: { tiers: {}, pool: [], ready: [] },
     voice: { listen: false, rate: 1, lang: 'en-US' },
     llm: { provider: 'builtin' },
+    migratedV2: true,
   };
 }
 
@@ -148,7 +159,13 @@ export function loadSaved(storage: SafeStorage = browserStorage()): Saved {
       storage.set(BACKUP_KEY, raw);
       return defaultSaved();
     }
-    return merge(defaultSaved(), parsed);
+    const merged = merge(defaultSaved(), parsed);
+    if (!parsed.migratedV2) {
+      if (merged.llm.provider === 'none') merged.llm = { provider: 'builtin' };
+      merged.profiles.kid.settings.speak = false;
+      merged.migratedV2 = true;
+    }
+    return merged;
   } catch {
     storage.set(BACKUP_KEY, raw);
     return defaultSaved();

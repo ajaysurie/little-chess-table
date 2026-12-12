@@ -2,16 +2,17 @@
 // only the owl. When Ollie speaks, the line appears under him and the card grows upward on a spring
 // (k 300, c 30) while the line fades in over 160 ms. In portrait the card spans the board: the owl on
 // the left, the line (and the quiet zone's content) on the right above the Ask button.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Color } from '../chess/types';
-import type { Mode } from '../coach/types';
+import type { ConceptChip, Mode } from '../coach/types';
 import { motionPrefs } from '../board/motion';
 import { SPRINGS, runSpring } from '../board/spring';
 import type { SpringHandle } from '../board/spring';
 import type { Layout, Rect } from '../layout/computeLayout';
 import { rectStyle } from '../layout/computeLayout';
 import { useHeight, useLastValue, usePresence } from '../ui/hooks';
+import { SpeakerOffIcon, SpeakerOnIcon } from '../ui/icons';
 import { Pressable } from '../ui/Pressable';
 import { OwlWindow } from './OwlWindow';
 import { cardSize, sentencesOf } from './railLogic';
@@ -39,10 +40,15 @@ export interface CoachCardProps {
   mode: Mode;
   /** what Ollie is saying, or null at rest */
   line: string | null;
+  /** Real chess concept chip displayed above Ollie's line */
+  concept?: ConceptChip | null;
   /** a new key replays the fade even when the words repeat */
   lineKey?: string | number;
   /** the sentence being spoken: it reads in ink and the others soften (a read-along for the player) */
   activeSentence?: number | null;
+  /** Voice toggle right on Ollie's card */
+  voiceOn?: boolean;
+  onToggleVoice?(): void;
   /** landscape: a small button under the line. Portrait: the rail puts it beside the Ask button */
   followUp?: FollowUp | null;
   /** game start, landscape: the two kings under the line. Portrait: the rail puts them in the Ask slot */
@@ -85,13 +91,68 @@ function LineText({ text, active }: { text: string; active?: number | null }) {
   );
 }
 
-function LandscapeCard({ layout, mode, line, lineKey, activeSentence, followUp, sidePicker, owl, maxHeight, onHeight }: CoachCardProps) {
+function VoiceToggleButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <Pressable
+      className={`voice-toggle${on ? ' on' : ''}`}
+      testId="voice-toggle"
+      aria-pressed={on}
+      aria-label={on ? 'Turn Ollie voice off' : 'Turn Ollie voice on'}
+      title={on ? 'Voice on (tap to mute)' : 'Voice off (tap to hear Ollie)'}
+      onPress={onToggle}
+    >
+      {on ? <SpeakerOnIcon size={18} stroke={2.1} /> : <SpeakerOffIcon size={18} stroke={2.1} />}
+    </Pressable>
+  );
+}
+
+function ConceptBadge({ concept, mode }: { concept: ConceptChip; mode: Mode }) {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => setExpanded(false), [concept.chip, concept.detail]);
+  const canExpand = mode === 'kid' && !!concept.detail;
+  return (
+    <div className="concept-wrap">
+      <button
+        type="button"
+        className={`concept-chip${expanded ? ' expanded' : ''}`}
+        data-testid="concept-chip"
+        disabled={!canExpand}
+        title={canExpand ? 'Tap to see move notation' : undefined}
+        onClick={() => canExpand && setExpanded((v) => !v)}
+      >
+        {concept.chip}
+      </button>
+      {expanded && concept.detail && (
+        <p className="concept-detail" data-testid="concept-detail">
+          {concept.detail}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LandscapeCard({
+  layout,
+  mode,
+  line,
+  concept,
+  lineKey,
+  activeSentence,
+  voiceOn = false,
+  onToggleVoice,
+  followUp,
+  sidePicker,
+  owl,
+  maxHeight,
+  onHeight,
+}: CoachCardProps) {
   const rail = layout.rail;
   const g = layout.cardGrowth;
   const restOwl = layout.regions.card.height;
-  const hasBody = !!line || !!followUp || !!sidePicker;
+  const hasBody = !!line || !!concept || !!followUp || !!sidePicker;
   const presence = usePresence(hasBody, 160);
   const shownLine = useLastValue(line);
+  const shownConcept = useLastValue(concept ?? null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const bodyH = useHeight(bodyRef);
   const hardMax = g.bottom - (g.minTop + QUIET_TOP_GAP);
@@ -132,43 +193,65 @@ function LandscapeCard({ layout, mode, line, lineKey, activeSentence, followUp, 
   const shownFollow = useLastValue(followUp);
   const shownPicker = useLastValue(sidePicker);
   const lineText = line ?? (presence.exiting ? shownLine : null);
+  const chip = concept ?? (presence.exiting ? shownConcept : null);
   const follow = followUp ?? (presence.exiting ? shownFollow : null);
   const picker = sidePicker ?? (presence.exiting ? shownPicker : null);
+  const bodyMaxH = Math.max(0, size.height - size.owl);
   return (
     <div className="coach-card landscape" data-testid="coach-card" data-mode={mode} ref={cardRef} style={{ left: rail.x, width: rail.width }}>
       <div className="coach-card-owl" style={{ height: size.owl }}>
         <OwlWindow width={rail.width} height={size.owl} baseHeight={restOwl} {...owl} />
+        {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
       </div>
-      <div className="coach-card-body" ref={bodyRef} style={{ top: size.owl }}>
-        {presence.mounted && lineText && (
-          <p key={lineKey ?? lineText} className={lineClass(mode, false, presence.exiting)} data-testid="coach-line">
-            <LineText text={lineText} active={activeSentence} />
-          </p>
-        )}
-        {presence.mounted && follow && <FollowUpButton mode={mode} followUp={follow} exiting={presence.exiting} />}
-        {presence.mounted && picker && (
-          <div className={presence.exiting ? 'card-kings exiting' : 'card-kings'}>
-            <SidePicker onPick={(side) => sidePicker?.onPick(side)} />
-          </div>
-        )}
+      <div className="coach-card-body" style={{ top: size.owl, maxHeight: bodyMaxH > 0 ? bodyMaxH : undefined }}>
+        <div className="coach-card-measure" ref={bodyRef}>
+          {presence.mounted && chip && <ConceptBadge concept={chip} mode={mode} />}
+          {presence.mounted && lineText && (
+            <p key={lineKey ?? lineText} className={lineClass(mode, false, presence.exiting)} data-testid="coach-line">
+              <LineText text={lineText} active={activeSentence} />
+            </p>
+          )}
+          {presence.mounted && follow && <FollowUpButton mode={mode} followUp={follow} exiting={presence.exiting} />}
+          {presence.mounted && picker && (
+            <div className={presence.exiting ? 'card-kings exiting' : 'card-kings'}>
+              <SidePicker onPick={(side) => sidePicker?.onPick(side)} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function PortraitCard({ layout, mode, line, lineKey, activeSentence, owl, children, portraitBody }: CoachCardProps) {
+function PortraitCard({
+  layout,
+  mode,
+  line,
+  concept,
+  lineKey,
+  activeSentence,
+  voiceOn = false,
+  onToggleVoice,
+  owl,
+  children,
+  portraitBody,
+}: CoachCardProps) {
   const card = layout.regions.card;
   const owlRect = layout.regions.cardOwl;
   const body = portraitBody ?? layout.regions.cardLine;
-  const presence = usePresence(!!line, 160);
+  const presence = usePresence(!!line || !!concept, 160);
   const shownLine = useLastValue(line);
+  const shownConcept = useLastValue(concept ?? null);
   const lineText = line ?? (presence.exiting ? shownLine : null);
+  const chip = concept ?? (presence.exiting ? shownConcept : null);
   return (
     <div className="coach-card portrait" data-testid="coach-card" data-mode={mode} style={rectStyle(card)}>
       <div className="coach-card-owl" style={{ width: owlRect.width, height: card.height }}>
         <OwlWindow width={owlRect.width} height={card.height} {...owl} />
+        {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
       </div>
       <div className="coach-card-body portrait" style={{ left: body.x - card.x, top: body.y - card.y, width: body.width, height: body.height }}>
+        {presence.mounted && chip && <ConceptBadge concept={chip} mode={mode} />}
         {presence.mounted && lineText && (
           <p key={lineKey ?? lineText} className={lineClass(mode, true, presence.exiting)} data-testid="coach-line">
             <LineText text={lineText} active={activeSentence} />

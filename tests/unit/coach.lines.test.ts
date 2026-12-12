@@ -86,16 +86,13 @@ describe('renderLine (Appendix B)', () => {
     expect(() => renderLine('endgame.box', 'kid')).toThrow(/no kid wording/);
   });
 
-  it('says "I" about the opponent\'s moves only at level 5, when the owl plays', () => {
+  it('always speaks about White and Black as the opponent across all levels', () => {
     expect(opponentLineId('why.castled', 3)).toBe('why.castled');
-    expect(opponentLineId('why.castled', 5)).toBe('why.castled.me');
-    expect(renderLine('why.castled.me', 'kid', { opp: 'Wise Owl' })).toBe('I castled. My king is hiding behind the pawns.');
-    expect(renderLine('why.guards-piece.me', 'kid', { guard: 'pawn' })).toBe('I am protecting the pawn.');
-    expect(renderLine('take.ask.me', 'kid')).toBe('I left a piece open. Can you find it?');
-    // Grown-Up wording names no opponent, so it stays the same
-    expect(renderLine('why.castled.me', 'grownup')).toBe('Castling: the king is safer and the rook joins the game.');
-    // lines that do not name the opponent have no first-person twin
-    expect(opponentLineId('why.attacks-piece', 5)).toBe('why.attacks-piece');
+    expect(opponentLineId('why.castled', 5)).toBe('why.castled');
+    expect(renderLine('why.castled', 'kid', { opp: 'Black' })).toBe('Black castled. The king is hiding behind the pawns.');
+    expect(renderLine('why.guards-piece', 'kid', { opp: 'White', guard: 'pawn' })).toBe('White is protecting the pawn.');
+    expect(renderLine('why.early-queen', 'kid', { opp: 'Black' })).toContain('queen out early');
+    expect(renderLine('why.improved-piece', 'kid', { opp: 'Black' })).toContain('no threat');
   });
 
   it('words the secrets the way section 8.3 does', () => {

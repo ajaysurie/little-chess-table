@@ -123,7 +123,7 @@ const ANSWERS: Record<TileId, { line: string; marks: Mark[] }> = {
     ],
   },
   hint: { line: 'Castle. Your king hides behind the pawns.', marks: [{ type: 'arrow-idea', from: 'e1', to: 'g1' }] },
-  why: { line: 'Sleepy Cub is bringing a new piece into the game.', marks: [{ type: 'arrow-idea', from: 'f8', to: 'c5' }] },
+  why: { line: 'Black developed the bishop into the game. Keep developing your pieces too!', marks: [{ type: 'arrow-idea', from: 'f8', to: 'c5' }] },
   take: { line: 'Nothing is free right now. Every piece is protected.', marks: [] },
   best: { line: 'Best is d4 (+0.4). Line: d4 exd4 cxd4.', marks: [{ type: 'arrow-idea', from: 'd3', to: 'd4' }] },
   threat: { line: 'No direct threat. Black is getting ready to castle.', marks: [] },
@@ -283,7 +283,7 @@ export const useRail = create<RailHarnessState>()((set, get) => {
         break;
       case 'follow-up':
         board(TAKE_FEN, [], { from: 'f6', to: 'e4' });
-        set({ opponentMoved: true, line: 'Sleepy Cub left a piece open. Can you find it?', followUp: 'Show me' });
+        set({ opponentMoved: true, line: 'Black left a piece open. Can you find it?', followUp: 'Show me' });
         break;
       case 'badge':
         board(CASTLED_FEN, [], { from: 'e1', to: 'g1' });
@@ -323,7 +323,7 @@ export const useRail = create<RailHarnessState>()((set, get) => {
         break;
       case 'ladder':
         board(START_FEN);
-        set({ ladder: { offered: 2 }, line: 'Curious Fox would like to play you.' });
+        set({ ladder: { offered: 2 }, line: 'Level 2 would like to play you.' });
         break;
       case 'face-down':
         board(FORK_FEN);

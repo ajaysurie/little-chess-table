@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { SoundName } from '../audio/types';
 import type { Color, SecretKind } from '../chess/types';
-import type { Mode } from '../coach/types';
+import type { ConceptChip, Mode } from '../coach/types';
 import { Corner } from '../grownup/Corner';
 import type { CornerProps } from '../grownup/Corner';
 import { Knob } from '../grownup/Knob';
@@ -36,7 +36,7 @@ import { portraitBodyPlan, shelfSlots } from './railLogic';
 import type { CapturedCode, Level } from './railLogic';
 import { SecretBadge } from './SecretBadge';
 import { SecretsTray } from './SecretsTray';
-import type { TraySecret } from './SecretsTray';
+import type { TraySecret, TrayStamp } from './SecretsTray';
 import { Shelf } from './Shelf';
 import type { ShelfProps } from './Shelf';
 import { SidePicker } from './SidePicker';
@@ -55,8 +55,11 @@ export interface OpponentModel {
 
 export interface CardModel {
   line: string | null;
+  concept?: ConceptChip | null;
   lineKey?: string | number;
   activeSentence?: number | null;
+  voiceOn?: boolean;
+  onToggleVoice?(): void;
   followUp?: FollowUp | null;
   /** game start: the two kings */
   sidePicker?: { onPick(side: Color): void } | null;
@@ -76,7 +79,7 @@ export interface RailProps {
   quiet?: QuietModel;
   /** Grown-Up Mode with the whisper bar on */
   whisper?: { share: number; score: string } | null;
-  tray?: { secrets: readonly TraySecret[]; onReplay(kind: SecretKind): void; onClose(): void } | null;
+  tray?: { secrets: readonly TraySecret[]; stamps?: readonly TrayStamp[]; onReplay(kind: SecretKind): void; onClose(): void } | null;
   knob: { open: boolean; blockedDot?: boolean; onOpen(): void; onClose(): void };
   /** shown while the knob is open */
   corner?: Omit<CornerProps, 'rect' | 'layoutMode' | 'onClose' | 'exiting'> | null;
@@ -154,12 +157,12 @@ function PortraitRail(p: RailProps) {
   const [glint, bumpGlint] = useGlint(p.shelf.secretsGlintKey);
   const covers = !!p.prompt?.second;
 
-  // the card body: the line above the quiet content; on a short card the line steps aside or the content
-  // borrows the captured row
+  // the card body: the line above the quiet content; never hide a real answer line
   const capturedRowH = r.cardLine.y - (r.card.y + 10);
   const need = portraitContent(q);
-  const plan = portraitBodyPlan(need.content, need.field, p.card.line ? LINE_PORTRAIT : 0, r.cardLine.height - 4, capturedRowH);
-  const body = plan.useCapturedRow ? { ...r.cardLine, y: r.card.y + 10, height: r.cardLine.height + capturedRowH } : r.cardLine;
+  const keepLine = !q.tiles && (!!p.card.line || !!p.card.concept);
+  const plan = portraitBodyPlan(need.content, need.field, p.card.line ? LINE_PORTRAIT : 0, r.cardLine.height - 4, capturedRowH, keepLine);
+  const body = plan.useCapturedRow || keepLine ? { ...r.cardLine, y: r.card.y + 10, height: r.cardLine.height + capturedRowH } : r.cardLine;
   const line = plan.hideLine ? null : p.card.line;
   const room = body.height - 4 - (line ? LINE_PORTRAIT : 0);
 
@@ -194,7 +197,7 @@ function PortraitRail(p: RailProps) {
         trayArrangement="row"
         shelfTarget={r.shelfButtons[2]}
         onGlint={bumpGlint}
-        hidePlayerRow={plan.useCapturedRow}
+        hidePlayerRow={plan.useCapturedRow || keepLine}
       />
     </>
   );
@@ -284,7 +287,15 @@ function Shared({
       )}
       <Presence value={p.tray} exitMs={220}>
         {(tray, exiting) => (
-          <SecretsTray rect={overlayRect} arrangement={trayArrangement} secrets={tray.secrets} onReplay={tray.onReplay} onClose={tray.onClose} exiting={exiting} />
+          <SecretsTray
+            rect={overlayRect}
+            arrangement={trayArrangement}
+            secrets={tray.secrets}
+            stamps={tray.stamps}
+            onReplay={tray.onReplay}
+            onClose={tray.onClose}
+            exiting={exiting}
+          />
         )}
       </Presence>
       <Presence value={p.knob.open ? p.corner : null} exitMs={240}>

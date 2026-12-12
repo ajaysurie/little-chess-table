@@ -24,7 +24,8 @@ export const callBuiltin: LlmCall = async (request, _settings, signal) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         mode: request.mode,
-        instructions: systemPrompt(request.mode),
+        tier: request.tier ?? 'tile',
+        instructions: systemPrompt(request.mode, request.tier),
         input: userMessage(request),
         schema: REPLY_SCHEMA,
         schemaName: REPLY_SCHEMA_NAME,

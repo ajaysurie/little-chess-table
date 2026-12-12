@@ -85,27 +85,27 @@ describe("Ollie's card (DESIGN.md 2.2, 3.7)", () => {
     expect(cardSize({ restOwl: 196, owlShrunk: 140, body: 111, maxHeight: 300, hardMax: 500 })).toEqual({ owl: 140, height: 251 });
   });
 
-  it('never grows past the opponent row', () => {
-    expect(cardSize({ restOwl: 196, owlShrunk: 140, body: 400, maxHeight: 300, hardMax: 420 })).toEqual({ owl: 140, height: 420 });
+  it('never grows past maxHeight into the quiet zone', () => {
+    expect(cardSize({ restOwl: 196, owlShrunk: 140, body: 400, maxHeight: 300, hardMax: 420 })).toEqual({ owl: 140, height: 300 });
   });
 
-  it('keeps a short rail at its resting owl', () => {
-    expect(cardSize({ restOwl: 140, owlShrunk: 140, body: 60, maxHeight: 120, hardMax: 300 })).toEqual({ owl: 140, height: 200 });
+  it('keeps a short rail clamped to its resting owl when maxHeight is tight', () => {
+    expect(cardSize({ restOwl: 140, owlShrunk: 140, body: 60, maxHeight: 120, hardMax: 300 })).toEqual({ owl: 140, height: 140 });
   });
 });
 
 describe('question tiles (DESIGN.md 7.2)', () => {
-  const ctx = { opponentShortName: 'Cub', opponentHasMoved: true };
+  const ctx = { opponentShortName: 'Black', opponentHasMoved: true };
 
-  it('asks the four Kid questions, naming the opponent', () => {
+  it('asks the three Kid questions, naming White or Black', () => {
     const tiles = tilesFor('kid', ctx);
-    expect(tiles.map((t) => t.id)).toEqual(['safe', 'hint', 'why', 'take']);
-    expect(tiles.map((t) => t.label)).toEqual(['Is my piece safe?', 'Give me a hint', 'Why did Cub go there?', 'What can I take?']);
+    expect(tiles.map((t) => t.id)).toEqual(['hint', 'why', 'safe']);
+    expect(tiles.map((t) => t.label)).toEqual(['What do I do now?', 'Why did Black go there?', 'Is my piece safe?']);
     expect(tiles.every((t) => !t.disabled)).toBe(true);
   });
 
   it('names the selected or just-moved piece', () => {
-    expect(tilesFor('kid', { ...ctx, piece: 'n' })[0].label).toBe('Is my knight safe?');
+    expect(tilesFor('kid', { ...ctx, piece: 'n' })[2].label).toBe('Is my knight safe?');
   });
 
   it('keeps "why" off until the opponent has moved', () => {
@@ -113,30 +113,30 @@ describe('question tiles (DESIGN.md 7.2)', () => {
     expect(why?.disabled).toBe(true);
   });
 
-  it('asks Ollie himself at level 5', () => {
-    expect(tilesFor('kid', { ...ctx, opponentShortName: 'Owl', opponentIsOllie: true })[2].label).toBe('Why did you go there?');
+  it('uses White when the opponent plays White', () => {
+    expect(tilesFor('kid', { ...ctx, opponentShortName: 'White' })[1].label).toBe('Why did White go there?');
   });
 
   it('asks the Grown-Up questions', () => {
     expect(tilesFor('grownup', ctx).map((t) => t.label)).toEqual(['Best move?', 'What is the threat?', 'Why that move?', 'Explain the position']);
   });
 
-  it('lays tiles out as a 2 x 2 grid in the rail, 92 tall and 12 apart', () => {
-    const g = tileGrid('grid', 268);
-    expect(g).toMatchObject({ columns: 2, rows: 2, tileHeight: 92, gap: 12, height: 196 });
+  it('lays tiles out as a 2-column grid in the rail, 82 tall and 12 apart', () => {
+    const g = tileGrid('grid', 268, 82, 3);
+    expect(g).toMatchObject({ columns: 2, rows: 2, tileHeight: 82, gap: 12, height: 176 });
     expect(2 * g.tileWidth + g.gap).toBeLessThanOrEqual(268);
     expect(g.tileWidth).toBeGreaterThanOrEqual(KID_MIN);
   });
 
-  it('lays tiles out in one row in the portrait card, between 60 and 92 tall', () => {
-    expect(tileGrid('row', 518, 80)).toMatchObject({ columns: 4, rows: 1, tileHeight: 80 });
-    expect(tileGrid('row', 518, 40).tileHeight).toBe(KID_MIN);
-    expect(tileGrid('row', 518, 140).tileHeight).toBe(92);
+  it('lays tiles out in one row in the portrait card, between 60 and 82 tall', () => {
+    expect(tileGrid('row', 518, 80, 3)).toMatchObject({ columns: 3, rows: 1, tileHeight: 80 });
+    expect(tileGrid('row', 518, 40, 3).tileHeight).toBe(KID_MIN);
+    expect(tileGrid('row', 518, 140, 3).tileHeight).toBe(82);
   });
 });
 
-describe('opponent tokens (DESIGN.md 3.5, 8.2)', () => {
-  it('lays pips out like a domino', () => {
+describe('opponent tokens', () => {
+  it('lays pips out like a domino (1 to 5)', () => {
     expect(pipOffsets(1)).toEqual([[0, 0]]);
     expect(pipOffsets(2)).toEqual([
       [-1, -1],
@@ -144,10 +144,11 @@ describe('opponent tokens (DESIGN.md 3.5, 8.2)', () => {
     ]);
     expect(pipOffsets(3)).toContainEqual([0, 0]);
     expect(pipOffsets(4)).toHaveLength(4);
+    expect(pipOffsets(5)).toHaveLength(5);
   });
 
-  it('names the five storybook opponents', () => {
-    expect(Object.values(OPPONENTS).map((o) => o.name)).toEqual(['Sleepy Cub', 'Curious Fox', 'Steady Badger', 'Sharp Hawk', 'Wise Owl']);
+  it('names the five strength levels plainly', () => {
+    expect(Object.values(OPPONENTS).map((o) => o.name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
   });
 });
 

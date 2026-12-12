@@ -97,13 +97,13 @@ const SHELF_LABELS = 20;
 
 // portrait
 const TOP_STRIP = 92;
-const TOP_STRIP_COMPACT = 72;
-const PORTRAIT_GAP = 20;
-const PORTRAIT_CARD_MIN = 200;
-const PORTRAIT_CARD_MAX = 280;
-const PORTRAIT_OWL = 230;
-const PORTRAIT_ASK_H = 72;
-const CAPTURED_ROW = 26;
+const TOP_STRIP_COMPACT = 86;
+const PORTRAIT_GAP = 16;
+const PORTRAIT_CARD_MIN = 212;
+const PORTRAIT_CARD_MAX = 292;
+const PORTRAIT_OWL = 220;
+const PORTRAIT_ASK_H = 68;
+const CAPTURED_ROW = 24;
 
 // knob: 34 visible, 48 hit area, 16 from the right, 14 from the top
 const KNOB = 34;
@@ -249,13 +249,12 @@ function portrait(vw: number, vh: number, insets: Insets): Layout {
   const shelfButtons: Rect[] = [];
   for (let i = 0; i < 4; i++) shelfButtons.push(rect(shelf.x + i * (button + gap), shelfY, button, button));
 
-  const rowY = insets.top + (compact ? 8 : 6);
-  const opponentRow = rect(boardX, rowY, shelf.x - 12 - boardX, OPPONENT_ROW);
-  // the opponent's captures sit in a 26px row under the name (name column starts right of the 56px token)
+  const rowY = insets.top + (compact ? 6 : 6);
+  const oppH = compact ? 48 : OPPONENT_ROW;
+  const opponentRow = rect(boardX, rowY, shelf.x - 12 - boardX, oppH);
+  // the opponent's captures sit in a row cleanly underneath the name + status word
   const nameX = boardX + OPPONENT_ROW + 14;
-  const capturedOpponent = compact
-    ? rect(nameX, insets.top + strip - CAPTURED_ROW - 2, shelf.x - 12 - nameX, CAPTURED_ROW)
-    : rect(nameX, rowY + OPPONENT_ROW, shelf.x - 12 - nameX, CAPTURED_ROW);
+  const capturedOpponent = rect(nameX, rowY + oppH + 2, Math.max(0, shelf.x - 12 - nameX), CAPTURED_ROW);
 
   // card: owl window on the left, then the line and the Ask button on the right
   const owlW = Math.min(PORTRAIT_OWL, Math.round(B * 0.3));

@@ -6,8 +6,9 @@ import { Rail } from '../rail/Rail';
 import type { RailProps } from '../rail/Rail';
 import { nudgePrompt, playAgainPrompt, practiceEndPrompt } from '../rail/PromptButtons';
 import type { PromptModel } from '../rail/PromptButtons';
-import { OPPONENTS, tilesFor } from '../rail/railLogic';
+import { tilesFor } from '../rail/railLogic';
 import { TRAY_ORDER } from '../rail/SecretsTray';
+import { STAMP_CATALOG } from '../chess/concepts';
 import { useLayout } from '../layout/useLayout';
 import { playSound } from '../audio/sound';
 import { useCoach } from '../coach/coachStore';
@@ -50,6 +51,7 @@ export function TableApp() {
       phase: c.phase,
       tiles: c.tiles,
       line: c.line,
+      concept: c.concept,
       lineKey: c.lineKey,
       activeSentence: c.activeSentence,
       sentenceKey: c.sentenceKey,
@@ -64,7 +66,7 @@ export function TableApp() {
   const fen = boardFen(g);
   const status = useMemo(() => positionStatus(fen), [fen]);
   const orientation = orientationOf(g);
-  const opp = OPPONENTS[g.level];
+  const opponentSide = g.record?.playerColour === 'b' ? 'White' : 'Black';
   const grown = g.mode === 'grownup';
   const table = useOpenings(grown && g.settings.moveList);
 
@@ -88,23 +90,34 @@ export function TableApp() {
       main: { label: 'Safe', onPress: () => g.practiceSafe(true), testId: 'practice-safe' },
       second: { label: 'Not safe', onPress: () => g.practiceSafe(false), testId: 'practice-unsafe' },
     };
-  else if (g.machine === 'gameOver' && !g.demo) prompt = playAgainPrompt(g.newGame, g.result?.winner === 'player');
+  else if (g.machine === 'gameOver' && !g.demo) {
+    prompt = playAgainPrompt(g.newGame, g.result?.winner === 'player', g.bestMove ? g.replayBestMove : undefined);
+  }
+
+  const toggleVoice = () => {
+    const next = !g.settings.speak;
+    g.setSetting('speak', next);
+    if (next && coach.line) useCoach.getState().speakCurrent();
+  };
 
   const props: RailProps = {
     layout,
     mode: g.mode,
     opponent: {
       level: g.level,
-      name: opp.name,
-      status: practice ? 'Practice' : statusWord(g),
+      name: opponentSide,
+      status: practice ? 'Practice' : `Level ${g.level} · ${statusWord(g)}`,
       onTokenTap: practice ? undefined : g.togglePicker,
       practice: practice ? { filled: practice.filled } : null,
     },
     captured: inGame ? { ...capturedOf(g), onArrive: () => playSound('tray') } : null,
     card: {
       line: coach.line,
+      concept: coach.concept,
       lineKey: coach.lineKey,
       activeSentence: coach.activeSentence,
+      voiceOn: g.settings.speak,
+      onToggleVoice: toggleVoice,
       followUp: coach.followUp ? { label: coach.followUp.label, onPress: () => useCoach.getState().showMe() } : null,
       sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide } : null,
       owl: {
@@ -138,9 +151,9 @@ export function TableApp() {
       tiles:
         coach.tiles && inGame
           ? {
-              tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opp.shortName, opponentIsOllie: g.level === 5, opponentHasMoved }),
+              tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opponentSide, opponentIsOllie: false, opponentHasMoved }),
               onTile: (id) => useCoach.getState().tile(id as Tile),
-              onAsk: grown ? (text) => useCoach.getState().ask(text) : undefined,
+              onAsk: (text) => useCoach.getState().ask(text),
             }
           : null,
       badge: g.badge && !practice ? { key: g.badge.key, title: g.badge.title, kicker: g.badge.kicker, tuck: g.badge.tuck, onTap: g.badgeTap, onTucked: g.badgeTucked } : null,
@@ -165,6 +178,7 @@ export function TableApp() {
     tray: g.trayOpen
       ? {
           secrets: TRAY_ORDER.map((t) => ({ ...t, found: !!g.secrets.records[t.kind] })),
+          stamps: STAMP_CATALOG.map((st) => ({ ...st, found: !!g.saved.stamps?.[st.kind] })),
           onReplay: g.replaySecret,
           onClose: () => g.openTray(false),
         }

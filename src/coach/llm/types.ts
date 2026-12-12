@@ -48,6 +48,10 @@ export interface LlmRequest {
   allowed: LlmAllowed;
   /** ids the model may list in `show`; the app draws their marks */
   factIds: string[];
+  /** 'tile' uses the fast model (gpt-6-luna); 'chat' uses the stronger conversational model (gpt-6.1-terra). */
+  tier?: 'tile' | 'chat';
+  /** When teaching a specific concept, the real chess term that should stay in the reply. */
+  conceptTerm?: string;
 }
 
 /** The JSON a model must return. `say` may contain `{name}`, which the app fills in. */

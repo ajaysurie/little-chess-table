@@ -69,7 +69,12 @@ const TOPIC_PATTERNS: readonly [ExplainTopic, RegExp][] = [
   ['castling', /\b(?:castling|castles?|castled)\b/],
   ['promotion', /\b(?:promotions?|promot(?:e|es|ed|ing))\b/],
   ['fork', /\b(?:forks?|forking|forked)\b/],
+  ['skewer', /\b(?:skewers?|skewering|skewered)\b/],
+  ['discoveredAttack', /\bdiscovered (?:attack|check)\b/],
   ['pin', /\b(?:pins?|pinned|pinning)\b/],
+  ['develop', /\b(?:develop(?:ing|ment|ed)?)\b/],
+  ['center', /\b(?:cent(?:er|re))\b/],
+  ['trade', /\b(?:trades?|trading)\b/],
   ['p', /\bpawns?\b/],
   ['n', /\bknights?\b/],
   ['b', /\bbishops?\b/],
@@ -85,7 +90,8 @@ function readTopic(text: string): ExplainTopic | undefined {
 
 const TOPIC_WORDS =
   'checkmates?|stalemates?|checks?|en passant|castling|castles?|castled|promotions?|promot(?:e|es|ed|ing)|' +
-  'forks?|forking|forked|pins?|pinned|pinning|pawns?|knights?|bishops?|rooks?|queens?|kings?';
+  'forks?|forking|forked|skewers?|skewering|skewered|discovered (?:attack|check)|pins?|pinned|pinning|' +
+  'develop(?:ing|ment|ed)?|cent(?:er|re)|trades?|trading|pawns?|knights?|bishops?|rooks?|queens?|kings?';
 
 // The topic ends the question ("what is a fork", "what is the queen"), allowing one describing word
 // before it ("what is a discovered check"). So "what is the best move for my knight" is not EXPLAIN,
@@ -142,7 +148,16 @@ const AFTER_EXPLAIN: readonly Rule[] = [
   { intent: 'WHY', patterns: [/\bwhy\b/, /\bwhat (?:is|are)\b.*\bdoing\b/] },
   {
     intent: 'HINT',
-    patterns: [/\bhints?\b/, /\bhelp/, /\bstuck\b/, /\bideas?\b/, /\bwhat should i\b/, /\bwhat now\b/, /\bdo not know\b/],
+    patterns: [
+      /\bhints?\b/,
+      /\bhelp/,
+      /\bstuck\b/,
+      /\bideas?\b/,
+      /\bwhat (?:should|do) i\b/,
+      /\bwhat now\b/,
+      /\bdo not know\b/,
+      /\banother idea\b/,
+    ],
   },
   { intent: 'WINNING', patterns: [/\bwinning\b/, /\bahead\b/, /\bwho is better\b/] },
   { intent: 'BEST', patterns: [/\bbest\b/, /\btop move\b/], grownupOnly: true },
@@ -218,6 +233,11 @@ const TOPIC_QUESTION: Record<Exclude<ExplainTopic, PieceSymbol>, string> = {
   promotion: 'What is promotion?',
   fork: 'What is a fork?',
   pin: 'What is a pin?',
+  skewer: 'What is a skewer?',
+  discoveredAttack: 'What is a discovered attack?',
+  develop: 'What does develop mean?',
+  center: 'Why control the center?',
+  trade: 'What is a trade?',
   check: 'What is check?',
   checkmate: 'What is checkmate?',
   stalemate: 'What is stalemate?',
@@ -228,9 +248,8 @@ function isPieceTopic(topic: ExplainTopic): topic is PieceSymbol {
 }
 
 /**
- * The question in the coach's own words, shown on the card while the answer is prepared (DESIGN.md
- * 7.3: Kid never sees a raw transcript). Also the label of each tile (7.2). Null when there is
- * nothing to show (STOP, OTHER).
+ * The question in the coach's own words, shown on the card while the answer is prepared.
+ * Also the label of each tile. Null when there is nothing to show (STOP, OTHER).
  */
 export function questionFor(parsed: ParsedIntent, mode: Mode, ctx: QuestionContext = {}): string | null {
   switch (parsed.intent) {
@@ -239,10 +258,9 @@ export function questionFor(parsed: ParsedIntent, mode: Mode, ctx: QuestionConte
       return piece ? `Is my ${PIECE_NAME[piece]} safe?` : 'Is my piece safe?';
     }
     case 'HINT':
-      return 'Give me a hint';
+      return 'What do I do now?';
     case 'WHY':
       if (mode === 'grownup') return 'Why that move?';
-      if (ctx.level === 5) return 'Why did you go there?';
       return ctx.oppName ? `Why did ${ctx.oppName} go there?` : 'Why did they go there?';
     case 'TAKE':
       return 'What can I take?';

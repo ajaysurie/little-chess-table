@@ -621,16 +621,22 @@
   color: var(--ink-soft, #6b5644);
 }
 
-/* the line under the owl: padding 6 20 18 */
+/* the line under the owl: padding lives on the measured inner block so card height stays exact */
 .coach-card-body {
   position: absolute;
   left: 0;
   right: 0;
   z-index: 3;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.coach-card-measure {
   padding: 6px 20px 18px;
 }
 
-.coach-card-body:empty {
+.coach-card-measure:empty {
   padding: 0;
 }
 
@@ -639,7 +645,9 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .coach-line {
@@ -1952,4 +1960,158 @@
   .shelf-button.glint {
     animation: none;
   }
+}
+
+
+/* ---------- hero tile, voice toggle, concept chip & chess notebook stamps ---------- */
+
+.tiles.grid .tile.tile-hero {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+.tiles.grid .tile.tile-hero .tile-label {
+  font-size: 17px;
+  line-height: 20px;
+}
+
+.coach-card-owl {
+  position: relative;
+}
+
+.voice-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft, #6b5644);
+  background: rgba(243, 232, 210, 0.86);
+  box-shadow:
+    0 2px 5px rgba(74, 47, 30, 0.16),
+    inset 0 1px 0 rgba(255, 250, 238, 0.85),
+    inset 0 -1.5px 0 rgba(140, 102, 62, 0.22);
+}
+
+.voice-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.voice-toggle.on {
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #6c9e75 0%, #4f8260 100%);
+  box-shadow:
+    0 3px 7px rgba(46, 74, 52, 0.28),
+    inset 0 1px 0 rgba(214, 240, 210, 0.42),
+    inset 0 -1.5px 0 rgba(22, 44, 28, 0.3);
+}
+
+.concept-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.coach-card-body.portrait .concept-wrap {
+  margin-bottom: 2px;
+}
+
+.concept-chip {
+  appearance: none;
+  border: 0;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5c3a14;
+  background: linear-gradient(180deg, #f7e4b6 0%, #ebd094 100%);
+  box-shadow:
+    0 1.5px 3px rgba(74, 47, 30, 0.16),
+    inset 0 1px 0 rgba(255, 250, 234, 0.85),
+    inset 0 -1px 0 rgba(160, 112, 34, 0.3);
+  cursor: pointer;
+}
+
+.concept-chip:disabled {
+  cursor: default;
+}
+
+.concept-chip.expanded {
+  background: linear-gradient(180deg, #e7c67e 0%, #d4ae60 100%);
+}
+
+.concept-detail {
+  margin: 2px 0 2px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-soft, #6b5644);
+}
+
+.tray-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 2px;
+}
+
+.tray-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tray-subtitle {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft, #6b5644);
+}
+
+.tray-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.stamp-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(107, 86, 68, 0.55);
+  background: rgba(110, 74, 50, 0.08);
+  box-shadow: inset 0 1px 2px rgba(42, 27, 18, 0.12);
+}
+
+.stamp-pill.found {
+  color: #4a2e14;
+  background: linear-gradient(180deg, #f7e4b6 0%, #e7c886 100%);
+  box-shadow:
+    0 2px 4px rgba(74, 47, 30, 0.18),
+    inset 0 1px 0 rgba(255, 250, 234, 0.85),
+    inset 0 -1.5px 0 rgba(160, 112, 34, 0.32);
 }

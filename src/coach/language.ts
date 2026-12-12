@@ -3,7 +3,7 @@
 import type { Mode } from './types';
 
 export const LIMITS = {
-  kid: { sentences: 2, words: 24, wordsPerSentence: 12 },
+  kid: { sentences: 2, words: 28, wordsPerSentence: 16 },
   grownup: { sentences: 4 },
 } as const;
 

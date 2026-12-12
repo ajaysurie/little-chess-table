@@ -124,20 +124,27 @@ describe('check 3: every id in show exists', () => {
 });
 
 describe('check 4: length limits', () => {
-  it('allows 24 words in Kid Mode and rejects 25', () => {
-    const say24 =
-      'Your brave little knight is standing in danger over there right now. ' +
-      'The big queen can take your knight for free very soon today.';
-    expect(countWords(say24)).toBe(24);
-    expect(checkReply(reply(say24), kid).ok).toBe(true);
-    const say25 = say24.replace('very soon today', 'very very soon today');
-    expect(countWords(say25)).toBe(25);
-    expect(checkReply(reply(say25), kid)).toMatchObject({ ok: false, check: 'length' });
+  it('allows 28 words in Kid Mode and rejects 29', () => {
+    const say28 =
+      'Your brave little knight is standing in real danger on this side right now. ' +
+      'The big queen can jump right over and take your knight for free today.';
+    expect(countWords(say28)).toBe(28);
+    expect(checkReply(reply(say28), kid).ok).toBe(true);
+    const say29 = say28.replace('for free today', 'for free right today');
+    expect(countWords(say29)).toBe(29);
+    expect(checkReply(reply(say29), kid)).toMatchObject({ ok: false, check: 'length' });
   });
 
-  it('rejects a Kid sentence over 12 words', () => {
-    const say = 'Your knight is in danger because the queen can take it for free.';
+  it('rejects a Kid sentence over 16 words', () => {
+    const say = 'Your knight is standing in real danger right now because the big enemy queen can take it for free.';
     expect(checkReply(reply(say), kid)).toMatchObject({ ok: false, check: 'length' });
+  });
+
+  it('rejects an unverified phantom tactic word not present in the draft', () => {
+    expect(checkReply(reply('Play a fork with your knight right now.'), { ...kid, conceptTerm: 'develop' })).toMatchObject({
+      ok: false,
+      check: 'words',
+    });
   });
 
   it('allows 4 sentences in Grown-Up Mode but not 5', () => {

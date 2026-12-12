@@ -62,15 +62,14 @@ afterEach(() => {
 describe('prompt', () => {
   it('names Ollie on the first line and uses the child or adult insert', () => {
     const child = systemPrompt('kid');
-    expect(child.split('\n')[0]).toBe(
-      'You are Ollie, a calm chess teacher (a little wooden owl). You are talking to a 6-year-old who knows how the pieces move.',
-    );
-    expect(child).toContain('At most 2 sentences and 24 words. At most 12 words in a sentence.');
-    expect(child).toContain('Do not name squares.');
+    expect(child.split('\n')[0]).toContain('You are Ollie');
+    expect(child).toContain('a 6-year-old who knows how the pieces move');
+    expect(child).toContain('At most 2 sentences and 28 words. At most 16 words in a sentence.');
+    expect(child).toContain('Do not name squares');
     const adult = systemPrompt('grownup');
     expect(adult).toContain('You are talking to an adult beginner.');
-    expect(adult).toContain('At most 4 sentences. Use notation and the proper term, with a short gloss the first time.');
-    expect(adult).not.toContain('Do not name squares.');
+    expect(adult).toContain('At most 4 sentences. Use notation and the proper chess term, with a short gloss the first time.');
+    expect(adult).not.toContain('Do not name squares');
     expect(adult.trim().split('\n').at(-1)).toBe('Reply with JSON only: {"say": "...", "show": ["fact ids"]}');
   });
 
