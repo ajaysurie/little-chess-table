@@ -30,6 +30,9 @@ export interface SavedGame {
   fixedAfterNudge?: string[];
   /** a secret badge was earned by the player in this game (the end-of-game moment, DESIGN.md 8.6) */
   secretFound?: boolean;
+  /** adaptive tracking: how many player moves used a hint vs total player moves in this game */
+  hintsUsed?: number;
+  playerMoves?: number;
 }
 
 export interface Profile {

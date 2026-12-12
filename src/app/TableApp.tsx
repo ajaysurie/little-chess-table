@@ -121,7 +121,7 @@ export function TableApp() {
       onToggleVoice: toggleVoice,
       followUp: coach.followUp ? { label: coach.followUp.label, onPress: () => useCoach.getState().showMe() } : null,
       onWatch: coach.canWatch ? () => useCoach.getState().watch() : null,
-      sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide } : null,
+      sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide, onPickOpening: g.startOpeningLesson } : null,
       owl: {
         listening: coach.phase === 'listening',
         sentenceKey: coach.sentenceKey || null,
@@ -201,6 +201,7 @@ export function TableApp() {
       onMode: g.setMode,
       level: g.level,
       onLevel: g.pickLevel,
+      onStartOpening: g.startOpeningLesson,
       playerName: g.saved.playerName,
       onPlayerName: g.setPlayerName,
       settings: g.settings,

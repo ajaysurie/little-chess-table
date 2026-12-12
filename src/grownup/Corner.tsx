@@ -3,6 +3,8 @@
 // is controlled: the corner shows what it is given and reports each change.
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { OPENING_LESSONS } from '../chess/openingLessons';
+import type { OpeningLessonId } from '../chess/openingLessons';
 import type { Mode } from '../coach/types';
 import type { Rect } from '../layout/computeLayout';
 import { rectStyle } from '../layout/computeLayout';
@@ -62,6 +64,7 @@ export interface CornerProps {
   onMode(mode: Mode): void;
   level?: Level;
   onLevel?(level: Level): void;
+  onStartOpening?(id: OpeningLessonId): void;
   playerName: string;
   onPlayerName(name: string): void;
   settings: CornerSettings;
@@ -164,6 +167,25 @@ export function Corner(p: CornerProps) {
               />
             </label>
           </Section>
+
+          {p.onStartOpening && (
+            <Section title="Learn an opening">
+              <p className="note">Walk through the first 4–5 moves of a classic opening, then play on from there.</p>
+              <div className="lesson-grid" role="group" aria-label="Learn an opening">
+                {OPENING_LESSONS.map((lesson) => (
+                  <Pressable
+                    key={lesson.id}
+                    className="level-pill"
+                    testId={`corner-lesson-${lesson.id}`}
+                    onPress={() => p.onStartOpening?.(lesson.id)}
+                  >
+                    <span className="level-pill-num">{lesson.name}</span>
+                    <span className="level-pill-sub">{lesson.side === 'w' ? 'White' : 'Black'} · {lesson.eco}</span>
+                  </Pressable>
+                ))}
+              </div>
+            </Section>
+          )}
 
           <Section title="Ollie">
             <Toggle label="Look-closer nudge" on={s.nudge} onChange={(v) => set('nudge', v)} testId="set-nudge" />

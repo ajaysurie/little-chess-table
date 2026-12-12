@@ -183,3 +183,18 @@ test('E16 voice Ask Ollie button is ready with no text box and no overlap on sho
     expect((await app.state()).fen).toBe(U6);
   }
 });
+
+test('E16c guided opening lesson: Italian Game walks through moves with book replies and Watch', async ({ app, page }) => {
+  await app.open({ voice: 'none' });
+  await app.tap(page.getByTestId('open-lessons'));
+  await expect(page.getByTestId('opening-picker')).toBeVisible();
+  await app.tap(page.getByTestId('lesson-italian'));
+  await expect(page.getByTestId('concept-chip')).toContainText('Italian Game · 1/5');
+  await expect(page.getByTestId('watch-why')).toBeVisible();
+  await expect(arrow(page, 'e2', 'e4')).toHaveCount(1);
+  await app.tapMove('e2', 'e4');
+  const reply = await app.waitOpponent(undefined, 5_000);
+  expect(reply.uci).toBe('e7e5');
+  await expect(page.getByTestId('concept-chip')).toContainText('Italian Game · 2/5');
+  await expect(arrow(page, 'g1', 'f3')).toHaveCount(1);
+});

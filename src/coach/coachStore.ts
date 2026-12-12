@@ -123,6 +123,8 @@ export interface CoachState {
 export interface SayOptions {
   marks?: Mark[];
   concept?: ConceptChip | null;
+  /** optional 1-3 move animated preview ("Watch") */
+  demo?: BoardDemoScript | null;
   /** stays up until the game moves on (greeting, nudge, game end): no 20 s rest */
   persist?: boolean;
   /** keep the tiles up (default: a fixed line takes the card) */
@@ -631,10 +633,12 @@ export const useCoach = create<CoachState>()((set, get) => ({
     const snap = snapshot();
     const mode: Mode = snap?.mode ?? 'kid';
     ++answerSerial;
+    lastDemo = opts.demo ?? null;
     set({
       marks: opts.marks ?? [],
       concept: opts.concept ?? null,
       followUp: null,
+      canWatch: !!opts.demo,
       ...(opts.keepTiles ? {} : { tiles: false }),
     });
     const shouldSpeak = opts.unprompted ? false : (snap?.speak ?? false);

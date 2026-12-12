@@ -28,6 +28,16 @@ import { START_FEN, isPlayableFen, kingSquare, opposite, parseUci, squareAt, try
 import type { Color, PieceSymbol, SecretKind, Square } from '../chess/types';
 import { PIECE_NAME } from '../chess/types';
 import { classifyMoveConcept } from '../chess/concepts';
+import { lookupOpening } from '../chess/openings';
+import {
+  getOpeningLesson,
+  lessonStepSquares,
+  playerStepCount,
+  playerStepNumber,
+  remainingLessonMoves,
+} from '../chess/openingLessons';
+import type { OpeningLessonId } from '../chess/openingLessons';
+import { kidOpeningLine, openingFamily, openingIdea } from '../data/opening-ideas';
 import { mulberry32 } from '../chess/rng';
 import type { Rng } from '../chess/rng';
 import { enginesIfStarted, whenEngines, within } from '../engine/appEngines';
@@ -37,7 +47,7 @@ import type { GiftState } from '../engine/opponent/opponent';
 import { LEVELS, toLevel } from '../engine/opponent/levels';
 import { coachSpeaker, useCoach } from '../coach/coachStore';
 import { renderLine } from '../coach/lines';
-import { demoScript } from '../coach/demos';
+import { demoScript, sequenceDemo } from '../coach/demos';
 import type { DemoScript } from '../coach/demos';
 import type { Mark } from '../coach/types';
 import { motionPrefs } from '../board/motion';
@@ -125,6 +135,7 @@ export interface GameState {
 
   // actions
   chooseSide(side: Color): void;
+  startOpeningLesson(id: OpeningLessonId): void;
   select(square: Square | null): void;
   move(from: Square, to: Square): void;
   promote(piece: PromotionPiece | null): void;
@@ -173,9 +184,34 @@ let moments = { secret: false, took: false, fixed: false, castled: false, fixedP
 let pendingSecretEvent: { by: 'player' | 'opponent'; fenBefore: string; move: string; played: SecretHit[] } | null = null;
 let retriedThisTurn = false;
 let usedHintForMove = false;
+let hintsUsedThisGame = 0;
+let playerMovesThisGame = 0;
 let praiseCooldown = 0;
+let unassistedPraiseCooldown = 0;
+let announcedOpenings = new Set<string>();
+let activeLesson: { id: OpeningLessonId; plyIndex: number } | null = null;
 let lastPracticeFens: string[] = [];
 const saver = createSaver();
+
+const PRAISE_CONCEPTS = new Set([
+  'fork',
+  'pin',
+  'skewer',
+  'discovered-attack',
+  'win-piece',
+  'castle',
+  'chase-queen',
+  'connect-rooks',
+]);
+
+/**
+ * True when a win was earned mostly independently (at most 2 hints, or <= 25% of player moves).
+ * Only independent wins advance the adaptive level-up ladder.
+ */
+export function isIndependentWin(hintsUsed: number, playerMoves: number): boolean {
+  if (playerMoves <= 0) return hintsUsed === 0;
+  return hintsUsed <= Math.max(2, Math.floor(playerMoves * 0.25));
+}
 
 /** writes the saved value now (the page is being hidden) */
 export function flushSaved(): void {
@@ -239,8 +275,13 @@ export const useGame = create<GameState>()((set, get) => {
     const st = get();
     const saved = structuredClone(st.saved);
     const prof = profileOf(saved, st.mode);
-    if (st.record && !st.result) prof.game = toSaved(st.record, { gift: { lastGiftPly: null, movesSinceGift: giftState.movesSinceGift } });
-    else delete prof.game;
+    if (st.record && !st.result) {
+      prof.game = toSaved(st.record, {
+        gift: { lastGiftPly: null, movesSinceGift: giftState.movesSinceGift },
+        hintsUsed: hintsUsedThisGame,
+        playerMoves: playerMovesThisGame,
+      });
+    } else delete prof.game;
     prof.level = st.level;
     saved.secrets = st.secrets.records;
     persist(saved);
@@ -248,7 +289,38 @@ export const useGame = create<GameState>()((set, get) => {
 
   const engines = () => enginesIfStarted();
 
-  /** entering the player's turn: start the facts search, check available secrets */
+  const showLessonPrompt = (fen: string): void => {
+    if (!activeLesson) return;
+    const lesson = getOpeningLesson(activeLesson.id);
+    if (!lesson) {
+      activeLesson = null;
+      return;
+    }
+    const step = lesson.moves[activeLesson.plyIndex];
+    const sq = lessonStepSquares(lesson, activeLesson.plyIndex);
+    if (!step || !sq) {
+      activeLesson = null;
+      return;
+    }
+    const st = get();
+    const num = playerStepNumber(lesson, activeLesson.plyIndex);
+    const total = playerStepCount(lesson);
+    const line = st.mode === 'grownup' ? (step.grownupLine ?? step.kidLine ?? `Play ${step.san}.`) : (step.kidLine ?? `Play ${step.san}.`);
+    const demo = sequenceDemo(fen, remainingLessonMoves(lesson, activeLesson.plyIndex, 3), lesson.side, 3);
+    useCoach.getState().say(line, {
+      marks: [{ type: 'arrow-idea', from: sq.from, to: sq.to }],
+      concept: {
+        chip: `${lesson.name} · ${num}/${total}`,
+        term: lesson.name.toLowerCase(),
+        detail: step.grownupLine,
+      },
+      demo,
+      persist: true,
+      unprompted: true,
+    });
+  };
+
+  /** entering the player's turn: start the facts search, check available secrets, guide openings */
   const enterPlayerTurn = (opts: { afterOpponent?: { fenBefore: string; uci: string } } = {}): void => {
     const st = get();
     if (!st.record) return;
@@ -258,19 +330,60 @@ export const useGame = create<GameState>()((set, get) => {
     const my = serial;
     const e = engines();
     const factsP = e ? e.analystApi.analyse(fen, 'facts') : Promise.resolve(null);
+
+    if (activeLesson) {
+      showLessonPrompt(fen);
+    }
+
     void factsP.then((facts) => {
-      if (my !== serial || get().mode !== 'kid') return;
-      const available = availableSecrets(fen, facts?.lines, st.record!.playerColour);
-      const played: SecretHit[] = opts.afterOpponent
-        ? playedSecrets(opts.afterOpponent.fenBefore, opts.afterOpponent.uci, 'opponent')
-        : [];
-      showSecret({
-        by: opts.afterOpponent ? 'opponent' : 'player',
-        fenBefore: opts.afterOpponent?.fenBefore ?? fen,
-        move: opts.afterOpponent?.uci ?? '',
-        played,
-        available,
-      });
+      if (my !== serial) return;
+      const nowSt = get();
+      if (nowSt.mode === 'kid' && !activeLesson) {
+        const available = availableSecrets(fen, facts?.lines, st.record!.playerColour);
+        const played: SecretHit[] = opts.afterOpponent
+          ? playedSecrets(opts.afterOpponent.fenBefore, opts.afterOpponent.uci, 'opponent')
+          : [];
+        showSecret({
+          by: opts.afterOpponent ? 'opponent' : 'player',
+          fenBefore: opts.afterOpponent?.fenBefore ?? fen,
+          move: opts.afterOpponent?.uci ?? '',
+          played,
+          available,
+        });
+      }
+      // Periodic opening tip during regular games (moves 1-6): quietly introduce newly reached openings + plan.
+      const plyCount = nowSt.record?.plies.length ?? 0;
+      if (
+        !activeLesson &&
+        !nowSt.practice &&
+        nowSt.machine === 'playerTurn' &&
+        !nowSt.badge &&
+        plyCount >= 2 &&
+        plyCount <= 12 &&
+        useCoach.getState().phase === 'idle'
+      ) {
+        const op = lookupOpening(fen);
+        if (op) {
+          const fam = openingFamily(op.name);
+          const isGeneric = /^(?:King's Pawn Game|Queen's Pawn Game|Uncommon Opening|Irregular)$/i.test(fam);
+          if (!isGeneric && !announcedOpenings.has(fam)) {
+            announcedOpenings.add(fam);
+            const curatedKid = kidOpeningLine(op.name);
+            const idea = openingIdea(op.name);
+            const text =
+              nowSt.mode === 'grownup'
+                ? `${op.name} (${op.eco}). ${idea ?? 'Develop smoothly and fight for the center.'}`
+                : (curatedKid ?? `${fam}! Develop your pieces and fight for the center.`);
+            const pv = facts?.lines[0]?.pv;
+            const demo = pv && pv.length > 0 ? sequenceDemo(fen, pv, nowSt.record!.playerColour, 3) : null;
+            useCoach.getState().say(text, {
+              concept: { chip: fam, term: fam.toLowerCase(), detail: `${op.name} (${op.eco})${idea ? ` — ${idea}` : ''}` },
+              demo,
+              unprompted: true,
+            });
+          }
+        }
+      }
     });
     if (st.mode === 'grownup' && st.settings.whisperBar) void updateWhisper(fen);
   };
@@ -350,9 +463,17 @@ export const useGame = create<GameState>()((set, get) => {
       if (result.winner === 'player') {
         playSound('win');
         if (k) set({ sparkle: { key: fxKey++, squares: [k, ...around(k)].slice(0, 6) } });
+        const independent = isIndependentWin(hintsUsedThisGame, playerMovesThisGame);
         line = render('game.win');
-        ladder.winsInRow += 1;
-        ladder.lossesInRow = 0;
+        if (independent) {
+          ladder.winsInRow += 1;
+          ladder.lossesInRow = 0;
+          if (hintsUsedThisGame === 0 && playerMovesThisGame >= 5 && line) {
+            line = `${line} You played that all on your own!`;
+          }
+        } else if (line) {
+          line = `${line} Next game, try a few more moves on your own — you are getting the hang of it!`;
+        }
       } else {
         playSound('end');
         line = render('game.loss');
@@ -402,7 +523,16 @@ export const useGame = create<GameState>()((set, get) => {
     const started = Date.now();
     const e = await within(whenEngines(), 50);
     const lvl = st.level;
-    const scripted = get().scripted;
+    let scripted = get().scripted;
+    let lessonReply = false;
+    if (activeLesson) {
+      const lesson = getOpeningLesson(activeLesson.id);
+      const step = lesson?.moves[activeLesson.plyIndex];
+      if (lesson && step && scripted.length === 0) {
+        scripted = [step.uci];
+        lessonReply = true;
+      }
+    }
     const result = await chooseOpponentMove({
       fen,
       level: lvl,
@@ -414,7 +544,7 @@ export const useGame = create<GameState>()((set, get) => {
       scripted,
     });
     if (my !== serial || !result) return;
-    const pause = motionPrefs.fast ? 0 : pace(lvl, rng);
+    const pause = motionPrefs.fast ? 0 : lessonReply ? 450 : pace(lvl, rng);
     const left = pause - (Date.now() - started);
     if (left > 0) await wait(left);
     if (my !== serial) return;
@@ -422,7 +552,19 @@ export const useGame = create<GameState>()((set, get) => {
     if (!cur.record || currentFen(cur.record) !== fen) return;
     const played = playOn(cur.record, result.uci, result.gift);
     if (!played) return;
-    if (result.source === 'scripted') set({ scripted: cur.scripted.slice(1) });
+    if (result.source === 'scripted' && !lessonReply) set({ scripted: cur.scripted.slice(1) });
+    if (lessonReply && activeLesson) {
+      const lesson = getOpeningLesson(activeLesson.id);
+      activeLesson = { id: activeLesson.id, plyIndex: activeLesson.plyIndex + 1 };
+      if (lesson && activeLesson.plyIndex >= lesson.moves.length) {
+        activeLesson = null;
+        const summary = cur.mode === 'grownup' ? lesson.grownupSummary : lesson.kidSummary;
+        useCoach.getState().say(summary, {
+          concept: { chip: lesson.name, term: lesson.name.toLowerCase(), detail: lesson.grownupSummary },
+          unprompted: true,
+        });
+      }
+    }
     giftState = recordOpponentMove(giftState, result.gift);
     set({ record: played.record, lastOpponentMove: played.ply.uci, thinking: false, faceDown: null });
     const end = afterMove(played.record);
@@ -434,14 +576,53 @@ export const useGame = create<GameState>()((set, get) => {
     enterPlayerTurn({ afterOpponent: { fenBefore: fen, uci: played.ply.uci } });
   };
 
-  /** the player's move stands: secrets, concept stamps, best-move highlight, then the opponent */
+  /** the player's move stands: secrets, concept stamps, adaptive tracking, best-move highlight, then the opponent */
   const commitPlayerMove = (ply: Ply, scores?: { bestBefore: number; after: number }): void => {
     const st = get();
     if (!st.record) return;
     set({ nudgeLimits: nudgeLimitsAfter(st.nudgeLimits, 'committed') });
     if (ply.castled) moments.castled = true;
+
+    let inLesson = false;
+    let lessonMessage: { text: string; chip: string; term: string; detail?: string } | null = null;
+    if (activeLesson) {
+      const lesson = getOpeningLesson(activeLesson.id);
+      const expected = lesson?.moves[activeLesson.plyIndex];
+      if (lesson && expected) {
+        inLesson = true;
+        if (ply.uci === expected.uci) {
+          activeLesson = { id: activeLesson.id, plyIndex: activeLesson.plyIndex + 1 };
+          if (activeLesson.plyIndex >= lesson.moves.length) {
+            activeLesson = null;
+            announcedOpenings.add(lesson.name);
+            lessonMessage = {
+              text: st.mode === 'grownup' ? lesson.grownupSummary : lesson.kidSummary,
+              chip: lesson.name,
+              term: lesson.name.toLowerCase(),
+              detail: lesson.grownupSummary,
+            };
+          }
+        } else {
+          activeLesson = null;
+          lessonMessage = {
+            text: `Nice move! That steps outside the ${lesson.name}, so let's play on from here.`,
+            chip: lesson.name,
+            term: lesson.name.toLowerCase(),
+          };
+        }
+      } else {
+        activeLesson = null;
+      }
+    }
+
+    if (!inLesson) {
+      playerMovesThisGame += 1;
+      if (usedHintForMove) hintsUsedThisGame += 1;
+    }
+
     const engineGood = !scores || scores.after >= scores.bestBefore - 100;
     const concept = classifyMoveConcept(ply.fenBefore, ply.uci, { engineConfirmed: engineGood });
+    const wasUnassisted = !usedHintForMove && !inLesson;
     if (concept && engineGood) {
       if (concept.priority >= 60 && (!st.bestMove || concept.priority > st.bestMove.priority)) {
         set({
@@ -456,7 +637,7 @@ export const useGame = create<GameState>()((set, get) => {
           },
         });
       }
-      if (!usedHintForMove && concept.stamp) {
+      if (wasUnassisted && concept.stamp) {
         const saved = structuredClone(get().saved);
         const existing = saved.stamps[concept.stamp];
         const isNew = !existing;
@@ -472,10 +653,41 @@ export const useGame = create<GameState>()((set, get) => {
         }
       }
     }
-    usedHintForMove = false;
-    if (st.mode === 'kid') {
+
+    let badgeBefore = get().badge;
+    if (st.mode === 'kid' && !inLesson) {
       showSecret({ by: 'player', fenBefore: ply.fenBefore, move: ply.uci, played: playedSecrets(ply.fenBefore, ply.uci, 'player', scores) });
     }
+    const secretShownNow = get().badge !== badgeBefore;
+
+    if (lessonMessage) {
+      useCoach.getState().say(lessonMessage.text, {
+        concept: { chip: lessonMessage.chip, term: lessonMessage.term, detail: lessonMessage.detail },
+        unprompted: true,
+      });
+    } else if (wasUnassisted && concept && engineGood && PRAISE_CONCEPTS.has(concept.id) && !secretShownNow) {
+      if (unassistedPraiseCooldown > 0) {
+        unassistedPraiseCooldown--;
+      } else {
+        unassistedPraiseCooldown = 3;
+        const praiseLine =
+          concept.id === 'castle'
+            ? 'Nice castling on your own! Your king is tucked safely away.'
+            : concept.id === 'fork'
+              ? 'Great fork on your own! You attacked two pieces at once.'
+              : concept.id === 'win-piece'
+                ? `Nice catch! You spotted that free ${concept.chip.replace(/^Win the /i, '').toLowerCase()} on your own.`
+                : `Great ${concept.chip.toLowerCase()} on your own!`;
+        useCoach.getState().say(praiseLine, {
+          concept: { chip: concept.chip, term: concept.term, detail: concept.grownupLine },
+          unprompted: true,
+        });
+      }
+    } else if (unassistedPraiseCooldown > 0 && !inLesson) {
+      unassistedPraiseCooldown--;
+    }
+
+    usedHintForMove = false;
     saveGame();
     const end = afterMove(st.record);
     if (end) {
@@ -489,6 +701,14 @@ export const useGame = create<GameState>()((set, get) => {
   const checkMove = async (ply: Ply): Promise<void> => {
     const st = get();
     if (!st.record) return;
+    // Guided book move during an opening lesson: commit right away without triggering a blunder nudge
+    if (activeLesson) {
+      const expected = getOpeningLesson(activeLesson.id)?.moves[activeLesson.plyIndex];
+      if (expected && ply.uci === expected.uci) {
+        commitPlayerMove(ply);
+        return;
+      }
+    }
     const my = serial;
     set({ machine: 'checkingMove' });
     const e = engines();
@@ -604,15 +824,20 @@ export const useGame = create<GameState>()((set, get) => {
   });
 
   /** a fresh game from `fen` with the player on `colour` */
-  const startGame = (fen: string, colour: Color): void => {
+  const startGame = (fen: string, colour: Color, lessonId?: OpeningLessonId): void => {
     serial++;
     clearNudgeTimer();
     giftState = newGiftState();
     moments = { secret: false, took: false, fixed: false, castled: false, fixedPiece: '' };
     pendingSecretEvent = null;
     praiseCooldown = 0;
+    unassistedPraiseCooldown = 0;
+    hintsUsedThisGame = 0;
+    playerMovesThisGame = 0;
+    announcedOpenings = new Set<string>();
+    activeLesson = lessonId ? { id: lessonId, plyIndex: 0 } : null;
     const record = newRecord(fen, colour, get().seed);
-    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, pickerOpen: false });
+    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, pickerOpen: false, cornerOpen: false });
     useCoach.getState().close();
     void (async () => {
       const e = engines();
@@ -773,6 +998,14 @@ export const useGame = create<GameState>()((set, get) => {
       startGame(START_FEN, side);
     },
 
+    startOpeningLesson(id) {
+      const lesson = getOpeningLesson(id);
+      if (!lesson) return;
+      if (practiceTimer) clearTimeout(practiceTimer);
+      set({ practice: null });
+      startGame(START_FEN, lesson.side, lesson.id);
+    },
+
     select(square) {
       const st = get();
       if (st.machine === 'nudgeOpen') {
@@ -854,6 +1087,7 @@ export const useGame = create<GameState>()((set, get) => {
       serial++;
       clearNudgeTimer();
       const record = dropPlies(st.record, n);
+      if (activeLesson) activeLesson = { id: activeLesson.id, plyIndex: record.plies.length };
       set({ ...resetBoardEffects(), record, lastOpponentMove: record.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
       useCoach.getState().close();
       saveGame();
@@ -876,6 +1110,8 @@ export const useGame = create<GameState>()((set, get) => {
       delete profileOf(saved, st.mode).game;
       if (offer) profileOf(saved, st.mode).ladder = { winsInRow: 0, lossesInRow: 0 };
       persist(saved);
+      activeLesson = null;
+      announcedOpenings = new Set<string>();
       set({ ...resetBoardEffects(), record: null, machine: 'setup', practice: null, lastOpponentMove: undefined, ladderOffer: offer, thinking: false });
       useCoach.getState().close();
       greet();
@@ -1103,6 +1339,10 @@ export const useGame = create<GameState>()((set, get) => {
         return;
       }
       if (prof.game?.gift) giftState = { movesSinceGift: prof.game.gift.movesSinceGift };
+      hintsUsedThisGame = prof.game?.hintsUsed ?? 0;
+      playerMovesThisGame = prof.game?.playerMoves ?? rec.plies.filter((p) => p.by === 'player').length;
+      announcedOpenings = new Set<string>();
+      activeLesson = null;
       set({ record: rec, lastOpponentMove: rec.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
       if (turnOf(currentFen(rec)) === rec.playerColour) enterPlayerTurn();
       else void opponentTurn();

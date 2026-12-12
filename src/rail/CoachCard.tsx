@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Color } from '../chess/types';
+import type { OpeningLessonId } from '../chess/openingLessons';
 import type { ConceptChip, Mode } from '../coach/types';
 import { motionPrefs } from '../board/motion';
 import { SPRINGS, runSpring } from '../board/spring';
@@ -54,7 +55,7 @@ export interface CoachCardProps {
   /** "Watch" button to animate the 1-3 move sequence right over the board */
   onWatch?: (() => void) | null;
   /** game start, landscape: the two kings under the line. Portrait: the rail puts them in the Ask slot */
-  sidePicker?: { onPick(side: Color): void } | null;
+  sidePicker?: { onPick(side: Color): void; onPickOpening?(id: OpeningLessonId): void } | null;
   owl: OwlMotion;
   /** landscape: how tall the card may grow before it would cover the quiet zone's content */
   maxHeight?: number;
@@ -197,7 +198,7 @@ function FlowLandscapeCard({
         )}
         {sidePicker && (
           <div className="card-kings">
-            <SidePicker onPick={(side) => sidePicker.onPick(side)} />
+            <SidePicker onPick={(side) => sidePicker.onPick(side)} onPickOpening={sidePicker.onPickOpening} />
           </div>
         )}
       </div>

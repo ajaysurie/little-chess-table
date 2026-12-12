@@ -12,6 +12,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { SoundName } from '../audio/types';
 import type { Color, SecretKind } from '../chess/types';
+import type { OpeningLessonId } from '../chess/openingLessons';
 import type { ConceptChip, Mode } from '../coach/types';
 import { Corner } from '../grownup/Corner';
 import type { CornerProps } from '../grownup/Corner';
@@ -65,7 +66,7 @@ export interface CardModel {
   followUp?: FollowUp | null;
   onWatch?: (() => void) | null;
   /** game start: the two kings */
-  sidePicker?: { onPick(side: Color): void } | null;
+  sidePicker?: { onPick(side: Color): void; onPickOpening?(id: OpeningLessonId): void } | null;
   owl: OwlMotion;
 }
 
@@ -217,7 +218,7 @@ function PortraitRail(p: RailProps) {
       <PromptButtons arrangement={p.prompt.second ? 'row' : 'stack'} main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
     ) : p.card.sidePicker ? (
       <div className="portrait-kings">
-        <SidePicker onPick={(side) => p.card.sidePicker?.onPick(side)} size={62} gap={28} />
+        <SidePicker onPick={(side) => p.card.sidePicker?.onPick(side)} onPickOpening={p.card.sidePicker.onPickOpening} size={62} gap={28} />
       </div>
     ) : p.dock ? (
       <CoachingDock {...p.dock} layout="portrait" compact={L.compact} />
