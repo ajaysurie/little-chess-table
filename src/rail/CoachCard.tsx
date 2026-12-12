@@ -60,6 +60,8 @@ export interface CoachCardProps {
   onHeight?(height: number): void;
   /** renders cleanly inside a flex container (landscape rail stack) without overlapping absolute geometry */
   inFlow?: boolean;
+  /** shorter landscape viewports (e.g. iPad Safari with URL/tab bar) shrink owl/type so nothing clips */
+  tight?: boolean;
   /** portrait: footer controls rendered cleanly at the bottom of the card's right column */
   portraitFooter?: ReactNode;
   /** portrait: the quiet zone's content, under the line in the card body */
@@ -149,28 +151,37 @@ function FlowLandscapeCard({
   followUp,
   sidePicker,
   owl,
+  tight = false,
 }: CoachCardProps) {
   const railW = layout.rail.width;
   const hasBody = !!line || !!concept || !!followUp || !!sidePicker;
-  const owlH = hasBody ? 128 : 168;
+  const owlH = hasBody ? (tight ? 84 : 104) : tight ? 118 : 156;
   return (
-    <div className="coach-card landscape flow" data-testid="coach-card" data-mode={mode}>
+    <div className={`coach-card landscape flow${tight ? ' tight' : ''}`} data-testid="coach-card" data-mode={mode}>
       <div className="coach-card-owl" style={{ height: owlH }}>
         <OwlWindow width={railW} height={owlH} baseHeight={188} {...owl} />
         {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
       </div>
       <div className="coach-card-flow-body">
-        {concept && <ConceptBadge concept={concept} mode={mode} />}
+        {(concept || followUp) && (
+          <div className="portrait-chip-row">
+            {concept && <ConceptBadge concept={concept} mode={mode} />}
+            {followUp && (
+              <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
+                {followUp.label}
+              </Pressable>
+            )}
+          </div>
+        )}
         {line ? (
           <p key={lineKey ?? line} className={lineClass(mode, false, false)} data-testid="coach-line">
             <LineText text={line} active={activeSentence} />
           </p>
         ) : (
           !sidePicker && (
-            <p className="coach-idle-hint">Tap a button below or ask me anything about the board.</p>
+            <p className="coach-idle-hint">Tap a button below or ask Ollie a question.</p>
           )
         )}
-        {followUp && <FollowUpButton mode={mode} followUp={followUp} />}
         {sidePicker && (
           <div className="card-kings">
             <SidePicker onPick={(side) => sidePicker.onPick(side)} />
@@ -315,7 +326,7 @@ function PortraitCard({
               </p>
             ) : (
               !concept && !children && (
-                <p className="coach-idle-hint">Tap a button below or ask me anything about the board.</p>
+                <p className="coach-idle-hint">Tap a button below or ask Ollie a question.</p>
               )
             )}
             {children && <div className="card-quiet">{children}</div>}

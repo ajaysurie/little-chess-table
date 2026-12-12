@@ -76,7 +76,7 @@ export interface RailProps {
   card: CardModel;
   ask: Omit<AskButtonProps, 'rect'>;
   /** Always-visible color-coded coaching dock (active during live games) */
-  dock?: Omit<CoachingDockProps, 'layout' | 'compact'> | null;
+  dock?: Omit<CoachingDockProps, 'layout' | 'compact' | 'tight'> | null;
   /** a coach prompt in the Ask button's place: nudgePrompt, practiceEndPrompt, playAgainPrompt */
   prompt?: PromptModel | null;
   shelf: Omit<ShelfProps, 'slots' | 'labelTop' | 'inactive' | 'hidden' | 'veiled'>;
@@ -140,11 +140,12 @@ function LandscapeRail(p: RailProps) {
   if (p.dock !== undefined) {
     const stackTop = r.opponentRow.y + r.opponentRow.height + 10;
     const stackHeight = Math.max(200, r.shelf.y - 12 - stackTop);
+    const tight = stackHeight < 470;
     const hasTemp = !!(q.picker || q.ladder || q.faceDown);
     return (
       <>
         <OpponentRow rect={r.opponentRow} {...p.opponent} modeSwitch={modeSwitch} pickerOpen={!!q.picker} maxRight={r.knobHit.x - 8} />
-        <div className="rail-stack" style={{ left: rail.x, top: stackTop, width: rail.width, height: stackHeight }}>
+        <div className={`rail-stack${tight ? ' tight' : ''}`} style={{ left: rail.x, top: stackTop, width: rail.width, height: stackHeight }}>
           {q.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + 4, flex: 'none' }} />}
           {hasTemp && (
             <div className="stack-temp">
@@ -153,14 +154,14 @@ function LandscapeRail(p: RailProps) {
           )}
           {q.grownup && (
             <div className="stack-grownup">
-              <GrownupInfo info={q.grownup} exiting={false} columns={2} room={148} />
+              <GrownupInfo info={q.grownup} exiting={false} columns={2} room={tight ? 116 : 148} />
             </div>
           )}
-          <CoachCard layout={L} mode={p.mode} {...p.card} inFlow />
+          <CoachCard layout={L} mode={p.mode} {...p.card} inFlow tight={tight} />
           {p.prompt ? (
             <PromptButtons arrangement="stack" main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
           ) : p.dock ? (
-            <CoachingDock {...p.dock} layout="landscape" />
+            <CoachingDock {...p.dock} layout="landscape" tight={tight} />
           ) : null}
         </div>
         <Shelf {...p.shelf} slots={shelf.slots} labelTop={r.shelfLabels ? r.shelfLabels.y : null} hidden={false} secretsGlintKey={glint} />

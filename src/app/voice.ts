@@ -35,6 +35,46 @@ export function loadVoices(): void {
     .catch(() => undefined);
 }
 
+/** Tap-to-talk / tap-to-stop voice ask: starts recognition synchronously inside the tap gesture so iOS/iPadOS Safari honors it. */
+function toggleListen(): void {
+  const coach = useCoach.getState();
+  if (coach.phase === 'listening') {
+    holdEnd();
+    return;
+  }
+  if (micSupport() !== 'available') {
+    useCoach.setState({ mic: 'unsupported' });
+    useCoach.getState().say('Voice is not available in this browser. Tap a button below.', { keepTiles: true });
+    return;
+  }
+  coachSpeaker().stop();
+  playSound('listen-on');
+  setMicOpen(true);
+  useCoach.setState({ phase: 'listening', mic: 'ready' });
+  const g = useGame.getState();
+  if (!g.saved.voice.listen) g.updateSaved((s) => ({ ...s, voice: { ...s.voice, listen: true } }));
+  listener ??= createListener({ lang: g.saved.voice.lang });
+  void listener.start().then((result) => {
+    setMicOpen(false);
+    playSound('listen-off');
+    if (result.ok) {
+      useCoach.getState().hear(result.alternatives);
+      return;
+    }
+    if (result.error === 'blocked') {
+      useGame.getState().updateSaved((s) => ({ ...s, voice: { ...s.voice, listen: false } }));
+      useCoach.setState({ mic: 'blocked', phase: 'idle' });
+      useCoach.getState().say('Allow the microphone in Safari settings to talk to me.', { keepTiles: true });
+      return;
+    }
+    useCoach.setState({ phase: 'idle' });
+    if (result.error === 'unheard') {
+      const mode = useGame.getState().mode;
+      useCoach.getState().say(renderLine('ask.unheard', mode), { keepTiles: true });
+    }
+  });
+}
+
 function holdStart(): void {
   if (useCoach.getState().mic !== 'ready') return;
   coachSpeaker().stop();
@@ -112,6 +152,7 @@ const DEFAULT_MODELS = {
 export function voiceControls() {
   const ui = useVoiceUi();
   return {
+    toggleListen,
     holdStart,
     holdEnd,
     onVoice,

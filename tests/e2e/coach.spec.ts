@@ -89,7 +89,7 @@ test('E12 What do I do now?: always visible color-coded dock, 1-tap suggested mo
   await expect(page.getByTestId('tile-hint')).toBeVisible();
   await expect(page.getByTestId('tile-why')).toBeVisible();
   await expect(page.getByTestId('tile-safe')).toBeVisible();
-  await expect(page.getByTestId('ask-text')).toBeVisible();
+  await expect(page.getByTestId('ask-voice')).toBeVisible();
   await app.shot('07-tiles-open');
   await app.tap(page.getByTestId('tile-hint'));
   await expect(page.getByTestId('coach-line')).toBeVisible();
@@ -151,9 +151,25 @@ test('E15 voice toggle (off by default, turning on speaks answers)', async ({ ap
   await expect.poll(async () => (await app.spoken()).length).toBe(before + 1);
 });
 
-test('E16 no voice: coaching dock is ready with no console errors', async ({ app, page }) => {
+test('E16 voice Ask Ollie button is ready with no text box and no overlap on short Safari iPad viewports', async ({ app, page }) => {
   await app.open({ voice: 'none' });
   await app.loadFen(U4);
   await expect(page.getByTestId('tile-hint')).toBeVisible();
-  await expect(page.getByTestId('ask-text')).toBeVisible();
+  await expect(page.getByTestId('ask-voice')).toBeVisible();
+  await expect(page.getByTestId('ask-text')).toHaveCount(0);
+
+  // Verify the exact short Safari iPad viewport (URL bar + tab bar open: 1024x620) has ZERO overlap or clipping
+  if (app.project === 'ipad-landscape') {
+    await page.setViewportSize({ width: 1024, height: 620 });
+    await app.loadFen(U6);
+    await app.tap(page.getByTestId('tile-hint'));
+    await expect(page.getByTestId('follow-up')).toBeVisible();
+    await app.shot('08b-ipad-safari-short');
+    const card = (await page.getByTestId('coach-card').boundingBox())!;
+    const follow = (await page.getByTestId('follow-up').boundingBox())!;
+    const dock = (await page.getByTestId('coaching-dock').boundingBox())!;
+    const shelf = (await page.getByTestId('shelf-practice').boundingBox())!;
+    expect(follow.y + follow.height).toBeLessThanOrEqual(card.y + card.height + 1);
+    expect(dock.y + dock.height).toBeLessThanOrEqual(shelf.y - 4);
+  }
 });
