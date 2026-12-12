@@ -25,6 +25,7 @@
   "dependencies": {
     "@fontsource-variable/fraunces": "5.3.1",
     "@fontsource/andika": "5.3.1",
+    "@vercel/analytics": "^2.0.1",
     "chess.js": "1.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
