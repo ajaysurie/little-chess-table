@@ -1,0 +1,164 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import type { App } from './helpers/app';
+import { isLegal, play } from './helpers/app';
+import { E13, GUARDED, U1, U4, U6 } from './positions';
+
+const NEVER = /\b(blunder|mistake|wrong|bad|lose|lost|losing|hanging|careful|careless|silly|oops|engine|evaluation|tempo|material|inaccuracy)\b|should have|you forgot/i;
+
+function withinKidLimits(line: string): void {
+  const sentences = line.split(/(?<=[.?!])\s+/).filter((s) => s.trim().length > 0);
+  const words = line.split(/\s+/).filter(Boolean);
+  expect(sentences.length, line).toBeLessThanOrEqual(2);
+  expect(words.length, line).toBeLessThanOrEqual(24);
+  for (const s of sentences) expect(s.split(/\s+/).filter(Boolean).length, s).toBeLessThanOrEqual(12);
+  expect(line).not.toMatch(NEVER);
+  expect(line).not.toMatch(/\b[a-h][1-8]\b/);
+}
+
+function arrow(page: Page, from: string, to: string) {
+  return page.locator(`[data-testid="mark-arrow"][data-from="${from}"][data-to="${to}"]`);
+}
+
+async function openTiles(app: App): Promise<void> {
+  if (!(await app.page.getByTestId('tile-hint').isVisible())) await app.tap(app.page.getByTestId('ask-coach'));
+  await expect(app.page.getByTestId('tile-hint')).toBeVisible();
+}
+
+async function hangTheKnight(app: App): Promise<void> {
+  await app.open();
+  await app.loadFen(U1);
+  await app.drag('f3', 'g5');
+  await app.waitMachine('nudgeOpen', 4_000);
+}
+
+test('E7 the look-closer nudge fires: wobble, a question, two buttons, no marks, the opponent waits', async ({ app, page }) => {
+  await hangTheKnight(app);
+  await expect(app.piece('g5')).toHaveClass(/wobble/);
+  await expect(page.getByTestId('coach-line')).toContainText('knight');
+  withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
+  await expect(page.getByTestId('nudge-retry')).toBeVisible();
+  await expect(page.getByTestId('nudge-anyway')).toBeVisible();
+  await expect.poll(() => app.audioLog()).toContain('rock');
+  await app.shot('05-nudge-asking');
+  await page.waitForTimeout(2_000);
+  const s = await app.state();
+  expect(s.machine).toBe('nudgeOpen');
+  expect(s.lastOpponentMove).toBeUndefined();
+  expect(await app.marks()).toEqual([]);
+});
+
+test('E8 tapping Ollie shows why: attack arrow d8 to g5 and a danger ring', async ({ app, page }) => {
+  await hangTheKnight(app);
+  await app.tap(page.getByTestId('owl'));
+  await expect(arrow(page, 'd8', 'g5')).toHaveCount(1);
+  await expect(page.locator('[data-testid="mark-danger"][data-square="g5"]')).toHaveCount(1);
+  await app.shot('06-nudge-showing');
+});
+
+test('E9 Try another square: the knight goes back, a safe move gets no prompt, the opponent moves', async ({ app, page }) => {
+  await hangTheKnight(app);
+  await app.tap(page.getByTestId('nudge-retry'));
+  await expect(app.piece('f3')).toHaveAttribute('data-piece', 'wn');
+  await app.waitMachine('playerTurn');
+  await app.tapMove('f1', 'c4');
+  const reply = await app.waitOpponent(undefined, 6_000);
+  await expect(page.getByTestId('nudge-retry')).toBeHidden();
+  expect(isLegal(play(U1, 'f1c4'), reply.uci)).toBe(true);
+});
+
+test('E10 Play it anyway: the opponent answers and Ollie says nothing more', async ({ app, page }) => {
+  await hangTheKnight(app);
+  await app.tap(page.getByTestId('nudge-anyway'));
+  const reply = await app.waitOpponent(undefined, 6_000);
+  expect(isLegal(play(U1, 'f3g5'), reply.uci)).toBe(true);
+  await expect(page.getByTestId('coach-line')).toBeHidden();
+});
+
+test('E11 Grown-Up mode: the nudge is off by default', async ({ app, page }) => {
+  await app.open({ mode: 'grownup' });
+  await app.loadFen(U1);
+  await app.drag('f3', 'g5');
+  await app.waitOpponent(undefined, 6_000);
+  await expect(page.getByTestId('nudge-retry')).toHaveCount(0);
+});
+
+test('E12 Ask Ollie, Give me a hint x3: a question first, then a glowing idea arrow that is a legal move', async ({ app, page }) => {
+  await app.open();
+  await app.loadFen(U6);
+  await app.tap(page.getByTestId('ask-coach'));
+  await expect(page.getByTestId('tile-safe')).toBeVisible();
+  await expect(page.getByTestId('tile-take')).toBeVisible();
+  await app.shot('07-tiles-open');
+  await app.tap(page.getByTestId('tile-hint'));
+  await expect(page.getByTestId('coach-line')).toBeVisible();
+  withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
+  expect(await app.marks()).toEqual([]);
+  for (let press = 2; press <= 3; press++) {
+    await openTiles(app);
+    await app.tap(page.getByTestId('tile-hint'));
+    await page.waitForTimeout(400);
+    withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
+  }
+  const idea = page.locator('[data-testid="mark-arrow"][data-kind="idea"]');
+  await expect(idea).toHaveCount(1);
+  const from = (await idea.getAttribute('data-from')) ?? '';
+  const to = (await idea.getAttribute('data-to')) ?? '';
+  expect(isLegal(U6, from + to)).toBe(true);
+  await app.shot('08-hint-step-3');
+});
+
+test('E13 Is my piece safe?: danger ring, attack arrow, and the words "in danger"', async ({ app, page }) => {
+  await app.open();
+  await app.loadFen(E13);
+  await app.tapSquare('g5');
+  await app.tap(page.getByTestId('ask-coach'));
+  await app.tap(page.getByTestId('tile-safe'));
+  await expect(page.locator('[data-testid="mark-danger"][data-square="g5"]')).toHaveCount(1);
+  await expect(arrow(page, 'd8', 'g5')).toHaveCount(1);
+  await expect(page.getByTestId('coach-line')).toContainText('in danger');
+  withinKidLimits((await page.getByTestId('coach-line').textContent()) ?? '');
+  await app.shot('09-safety-answer');
+});
+
+test('safety answer with guard lines: an attacked but protected knight', async ({ app, page }) => {
+  await app.open();
+  await app.loadFen(GUARDED);
+  await app.tapSquare('f3');
+  await app.tap(page.getByTestId('ask-coach'));
+  await app.tap(page.getByTestId('tile-safe'));
+  await expect(arrow(page, 'g4', 'f3')).toHaveCount(1);
+  await expect(page.locator('[data-testid="mark-guard"]').first()).toBeVisible();
+  await expect(page.getByTestId('coach-line')).toContainText('safe');
+  await app.shot('10-safety-guarded');
+});
+
+test('E14 What can I take?: a question first, then the target ring and the arrow', async ({ app, page }) => {
+  await app.open();
+  await app.loadFen(U4);
+  await app.tap(page.getByTestId('ask-coach'));
+  await app.tap(page.getByTestId('tile-take'));
+  await expect(page.getByTestId('coach-line')).toBeVisible();
+  expect(await app.marks()).toEqual([]);
+  await openTiles(app);
+  await app.tap(page.getByTestId('tile-take'));
+  await expect(page.locator('[data-testid="mark-target"][data-square="e4"]')).toHaveCount(1);
+  await expect(arrow(page, 'c3', 'e4')).toHaveCount(1);
+});
+
+test('E15 voice (mocked): "is my night safe" gives the same answer as the tile', async ({ app, page }) => {
+  await app.open();
+  await app.loadFen(E13);
+  const before = (await app.spoken()).length;
+  await app.call('hear', 'is my night safe');
+  await expect(page.locator('[data-testid="mark-danger"][data-square="g5"]')).toHaveCount(1);
+  await expect(arrow(page, 'd8', 'g5')).toHaveCount(1);
+  await expect.poll(async () => (await app.spoken()).length).toBe(before + 1);
+});
+
+test('E16 no voice: holding Ask Ollie opens the tiles, nothing in the console', async ({ app, page }) => {
+  await app.open({ voice: 'none' });
+  await app.loadFen(U4);
+  await app.hold(page.getByTestId('ask-coach'), 500);
+  await expect(page.getByTestId('tile-hint')).toBeVisible();
+});

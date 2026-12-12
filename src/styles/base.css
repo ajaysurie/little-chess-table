@@ -1,0 +1,88 @@
+/* The page and the table (DESIGN.md 2.3, 3.3). Touch rules: manipulation everywhere, no selection,
+   no callout, no context menu, no overscroll bounce, no pinch zoom, a fixed body. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  background: var(--table, #dfcfba);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-body);
+  color: var(--ink, #33241a);
+  background: var(--table, #dfcfba);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass, #bf7c10);
+  outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* The pale oak table: one texture at cover size (it does not tile), flat #DFCFBA if it fails. */
+.table {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: #dfcfba;
+  background-image: url('/assets/table-wood.png');
+  background-image: image-set(url('/assets/table-wood.webp') type('image/webp'), url('/assets/table-wood.png') type('image/png'));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* a fixed vignette over the table */
+.table::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 95% at 42% 42%, rgba(255, 250, 238, 0.2) 0%, rgba(255, 250, 238, 0) 42%, rgba(74, 47, 30, 0.2) 100%);
+}

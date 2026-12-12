@@ -1,0 +1,40 @@
+/* Colour tokens (DESIGN.md 3.1), type (3.2) and shared motion. Every use writes its fallback:
+   var(--token, #value). */
+:root {
+  --table: #dfcfba;
+  --walnut-900: #2a1b12;
+  --walnut-700: #4a2e1d;
+  --walnut-600: #5a3a26;
+  --walnut-500: #6e4a32;
+  --maple-200: #f1ddb8;
+  --maple-400: #ddbe8e;
+  --maple-600: #b8935f;
+  --inlay: #d9be8e;
+  /* tints multiplied over the wood texture; they render near #D5B585 and #A46E40 */
+  --square-light: #f6e2ba;
+  --square-dark: #b98656;
+  --card: #f4efe3;
+  --cream: #fbf6ea;
+  --ink: #33241a;
+  --ink-soft: #6b5644;
+  --sage: #4e8059;
+  --terracotta: #b8452f;
+  --brass: #bf7c10;
+  --brass-ring: #c9a24b;
+  --last-move: rgba(236, 186, 92, 0.3);
+
+  /* coordinates on the frame */
+  --coordinate: rgba(235, 214, 176, 0.62);
+
+  --font-title: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Andika', 'Andika New Basic', 'Avenir Next', 'Helvetica Neue', sans-serif;
+  --title-variation: 'SOFT' 100, 'WONK' 0;
+
+  /* the soft shadow under every coach mark: dy 1.5, blur 1.6, #2A1B12 at 35% */
+  --mark-shadow: 0 1.5px 1.6px rgba(42, 27, 18, 0.35);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+  /* wooden controls: pressed moves down 2px and halves the outer shadow in 80 ms */
+  --press-ms: 80ms;
+}

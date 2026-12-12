@@ -1,0 +1,1955 @@
+/* Everything beside the board (DESIGN.md 2.1, 3.1, 3.2, 3.5, 3.7, 3.8, 8.2 to 8.6). Warm wood, cream
+   and ink. Sage, terracotta and brass stay for coach marks and the main button of a coach prompt.
+   Wooden controls have layered depth: a top highlight, a soft lower lip and a warm shadow. Pressed
+   sinks 2px and halves the outer shadow in 80 ms, then springs back with a small overshoot. Only
+   transform and opacity animate, except the shadows of a pressed control. */
+
+/* ---------- shared: grain, press, entry and exit ---------- */
+
+.round-grain,
+.pill-grain,
+.tile-grain,
+.token-grain,
+.badge-grain,
+.ask-grain,
+.tray-grain,
+.corner-grain {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: url('/assets/table-wood-512.webp');
+  background-size: 300px;
+  mix-blend-mode: multiply;
+  opacity: 0.2;
+}
+
+.press {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition:
+    transform 340ms cubic-bezier(0.3, 1.55, 0.55, 1),
+    box-shadow 240ms ease-out,
+    opacity 200ms ease;
+}
+
+.press[data-pressed] {
+  transform: translateY(2px);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out,
+    opacity 200ms ease;
+}
+
+.press:disabled {
+  opacity: 0.28;
+  pointer-events: none;
+  cursor: default;
+}
+
+.press:focus-visible,
+.ask:focus-visible,
+.owl-hit:focus-visible,
+.whisper:focus-visible {
+  outline: 3px solid var(--brass, #bf7c10);
+  outline-offset: 3px;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sink-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.exiting {
+  animation: sink-out 140ms ease-in forwards;
+  pointer-events: none;
+}
+
+/* ---------- wooden buttons ---------- */
+
+/* the shelf's round button (3.5): turned maple, icon in walnut */
+.wood-round {
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--walnut-700, #4a2e1d);
+  background: radial-gradient(circle at 35% 28%, #f6e6c6 0%, #f1ddb8 18%, #d7b585 72%, #b8935f 100%);
+  --lift: 0 6px 12px rgba(74, 47, 30, 0.28), 0 1.5px 2.5px rgba(42, 27, 18, 0.2);
+  --lift-pressed: 0 3px 6px rgba(74, 47, 30, 0.24), 0 1px 1px rgba(42, 27, 18, 0.18);
+  --face: inset 0 1.5px 0 rgba(255, 248, 232, 0.72), inset 0 -2.5px 0 rgba(110, 74, 50, 0.35), inset 0 0 0 0.5px rgba(110, 74, 50, 0.18);
+  box-shadow: var(--lift), var(--face);
+}
+
+.wood-round[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+.wood-round .icon {
+  position: relative;
+  filter: drop-shadow(0 0.6px 0 rgba(255, 244, 222, 0.55));
+}
+
+/* pills: the prompt buttons (3.5) and small maple buttons */
+.wood-pill {
+  border: 0;
+  padding: 0 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wood-pill.sage {
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #6c9e75 0%, #5c8f66 26%, #4f8260 62%, #47775a 100%);
+  --lift: 0 8px 16px rgba(46, 74, 52, 0.3), 0 2px 3px rgba(30, 46, 32, 0.26);
+  --lift-pressed: 0 4px 8px rgba(46, 74, 52, 0.26), 0 1px 1.5px rgba(30, 46, 32, 0.22);
+  --face: inset 0 1.5px 0 rgba(214, 240, 210, 0.42), inset 0 -3px 0 rgba(22, 44, 28, 0.32);
+  box-shadow: var(--lift), var(--face);
+  text-shadow: 0 1px 0 rgba(22, 44, 28, 0.35);
+}
+
+.wood-pill.maple {
+  color: var(--ink, #33241a);
+  background: linear-gradient(180deg, #f6e7c9 0%, #f1ddb8 30%, #e5c899 70%, #ddbe8e 100%);
+  --lift: 0 6px 13px rgba(74, 47, 30, 0.24), 0 1.5px 2.5px rgba(42, 27, 18, 0.18);
+  --lift-pressed: 0 3px 6px rgba(74, 47, 30, 0.2), 0 1px 1px rgba(42, 27, 18, 0.16);
+  --face: inset 0 1.5px 0 rgba(255, 250, 236, 0.8), inset 0 -3px 0 rgba(176, 138, 88, 0.42);
+  box-shadow: var(--lift), var(--face);
+}
+
+.wood-pill[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+.pill-label {
+  position: relative;
+}
+
+/* ---------- opponent row (2.1, 3.5, 8.2) ---------- */
+
+.opponent-row {
+  position: absolute;
+  z-index: 4;
+}
+
+.token-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* the level token: a turned disc, lit from the upper left */
+.token {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #eed6ad 0%, #e9cfa4 12%, #c9a26f 70%, #a87f4e 100%);
+  box-shadow:
+    0 4px 9px rgba(74, 47, 30, 0.26),
+    0 1px 1.5px rgba(42, 27, 18, 0.24),
+    inset 0 1.5px 0 rgba(255, 246, 226, 0.6),
+    inset 0 -2px 0 rgba(110, 74, 50, 0.3);
+}
+
+.token-button[data-pressed] .token {
+  box-shadow:
+    0 2px 5px rgba(74, 47, 30, 0.24),
+    0 1px 1px rgba(42, 27, 18, 0.2),
+    inset 0 1.5px 0 rgba(255, 246, 226, 0.6),
+    inset 0 -2px 0 rgba(110, 74, 50, 0.3);
+}
+
+.token-button[data-open] .token {
+  box-shadow:
+    0 0 0 3px rgba(255, 250, 238, 0.85),
+    0 4px 9px rgba(74, 47, 30, 0.26),
+    inset 0 1.5px 0 rgba(255, 246, 226, 0.6),
+    inset 0 -2px 0 rgba(110, 74, 50, 0.3);
+}
+
+/* sunk walnut pips: drilled, so the upper wall is in shade and the lower lip catches the light */
+.token-pip {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #1f130c 0%, #2a1b12 45%, #4a2e1d 100%);
+  box-shadow:
+    inset 0 1.6px 1.4px rgba(0, 0, 0, 0.55),
+    0 0.8px 0 rgba(255, 242, 218, 0.65);
+}
+
+/* level 5: the owl's face inside a 2.5px brass ring */
+.token-owl {
+  overflow: hidden;
+  background: #efebe0;
+  box-shadow:
+    0 0 0 2.5px var(--brass-ring, #c9a24b),
+    0 0 0 3px rgba(120, 88, 30, 0.35),
+    0 4px 9px rgba(74, 47, 30, 0.28);
+}
+
+.token-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+}
+
+.token-face-fallback {
+  background: radial-gradient(circle at 38% 32%, #e2c27a, #c9a24b 60%, #a9822f);
+}
+
+.token-practice {
+  display: grid;
+  place-items: center;
+  color: var(--walnut-700, #4a2e1d);
+}
+
+.token-carving {
+  position: relative;
+  filter: drop-shadow(0 0.8px 0 rgba(255, 242, 218, 0.6));
+}
+
+.opponent-text {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.opponent-name {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 25px;
+  line-height: 29px;
+  color: var(--ink, #33241a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opponent-status {
+  font-size: 15px;
+  line-height: 19px;
+  color: var(--ink-soft, #6b5644);
+  animation: fade-in 220ms ease-out backwards;
+}
+
+/* practice: five small holes and the wooden pegs that drop into them (8.4) */
+.peg-holes {
+  display: flex;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.peg-hole {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(74, 46, 29, 0.42), rgba(110, 74, 50, 0.22) 70%);
+  box-shadow:
+    inset 0 2px 2.5px rgba(42, 27, 18, 0.5),
+    0 1px 0 rgba(255, 246, 226, 0.75);
+}
+
+.peg {
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #f6e6c6 0%, #e2c393 40%, #c39a64 78%, #a57b49 100%);
+  box-shadow:
+    0 1.5px 1.5px rgba(42, 27, 18, 0.4),
+    inset 0 1px 0 rgba(255, 248, 232, 0.75),
+    inset 0 -1px 0 rgba(110, 74, 50, 0.35);
+  animation: peg-drop 480ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
+/* the peg falls into its hole, squashes a touch and settles */
+@keyframes peg-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.3);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(1.2px) scale(1.1, 0.88);
+  }
+  74% {
+    transform: translateY(-1.6px) scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- quiet zone ---------- */
+
+.quiet {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quiet-fixed {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quiet-fixed:empty {
+  display: none;
+}
+
+.quiet-item {
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+/* ---------- question tiles (3.5, 7.2) ---------- */
+
+.tiles-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tiles {
+  display: grid;
+}
+
+.tile {
+  border: 0;
+  border-radius: 20px;
+  padding: 8px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--ink, #33241a);
+  background: linear-gradient(180deg, #f7e9cd 0%, #f3e2bf 28%, #e8cfa3 70%, #ddbe8e 100%);
+  --lift: 0 6px 12px rgba(74, 47, 30, 0.2), 0 1.5px 2px rgba(42, 27, 18, 0.16);
+  --lift-pressed: 0 3px 6px rgba(74, 47, 30, 0.18), 0 1px 1px rgba(42, 27, 18, 0.14);
+  --face: inset 0 1.5px 0 rgba(255, 251, 238, 0.85), inset 0 -3px 0 rgba(176, 138, 88, 0.42), inset 0 0 0 0.5px rgba(150, 112, 64, 0.2);
+  box-shadow: var(--lift), var(--face);
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.tile[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+.tile .icon {
+  position: relative;
+  flex: none;
+}
+
+.tile-label {
+  position: relative;
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.tiles.row .tile {
+  padding: 6px 6px 5px;
+  gap: 3px;
+}
+
+/* portrait: the row of tiles takes the height left under the line, 60 to 92; the field keeps its own */
+.card-quiet > .tiles-block {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tiles.row {
+  flex: 1 1 auto;
+  min-height: 60px;
+  max-height: 92px;
+  grid-template-rows: minmax(60px, 1fr);
+}
+
+.tiles-block .ask-anything {
+  flex: none;
+}
+
+.tiles-block.exiting .tile {
+  animation: none;
+}
+
+/* Grown-Up Mode: "Ask anything" */
+.ask-anything {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 23px;
+  font: 16px/1.2 var(--font-body);
+  color: var(--ink, #33241a);
+  background: #fbf7ee;
+  box-shadow:
+    inset 0 1.5px 3px rgba(74, 47, 30, 0.22),
+    inset 0 0 0 1px rgba(150, 112, 64, 0.22),
+    0 1px 0 rgba(255, 252, 244, 0.8);
+  -webkit-user-select: text;
+  user-select: text;
+  outline: none;
+}
+
+.ask-input:focus {
+  box-shadow:
+    inset 0 1.5px 3px rgba(74, 47, 30, 0.22),
+    inset 0 0 0 1.5px rgba(110, 74, 50, 0.45),
+    0 1px 0 rgba(255, 252, 244, 0.8);
+}
+
+.ask-input::placeholder {
+  color: var(--ink-soft, #6b5644);
+  opacity: 0.75;
+}
+
+.ask-send {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #6e4a32, #53351f);
+  box-shadow:
+    0 4px 8px rgba(74, 47, 30, 0.28),
+    inset 0 1.5px 0 rgba(255, 225, 185, 0.3),
+    inset 0 -2px 0 rgba(20, 10, 4, 0.35);
+}
+
+/* ---------- Ollie's card (3.5, 3.8) ---------- */
+
+/* The card's cream is the owl photo's own studio backdrop: #F2EFE4 on the left to #E9E5D8 on the
+   right, a shade deeper at the top right. A fine warm edge and a soft lifted shadow onto the table. */
+.coach-card {
+  position: absolute;
+  z-index: 3;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(110% 70% at 100% 0%, rgba(206, 196, 172, 0.22), rgba(206, 196, 172, 0) 60%),
+    linear-gradient(90deg, #f2eee4 0%, #f1ede2 32%, #eeeadf 64%, #eae6da 100%);
+  box-shadow:
+    0 1px 1.5px rgba(74, 47, 30, 0.14),
+    0 3px 6px rgba(74, 47, 30, 0.13),
+    0 14px 28px rgba(74, 47, 30, 0.18),
+    0 30px 52px -22px rgba(96, 60, 30, 0.24);
+}
+
+.coach-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1.5px 0 rgba(176, 146, 108, 0.16),
+    inset 0 0 0 0.5px rgba(150, 118, 82, 0.22);
+}
+
+.coach-card.portrait {
+  overflow: hidden;
+}
+
+.coach-card-owl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  transition: height 260ms var(--ease-out, ease-out);
+}
+
+.coach-card.portrait .coach-card-owl {
+  right: auto;
+}
+
+.owl-window {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+
+/* the photo, feathered on every side so no edge shows */
+.owl-photo {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.owl-scale,
+.owl-pose,
+.owl-bob,
+.owl-breathe {
+  position: absolute;
+  inset: 0;
+}
+
+.owl-scale {
+  transition: transform 300ms var(--ease-out, ease-out);
+}
+
+.owl-pose {
+  transition: transform 440ms var(--ease-in-out, ease-in-out);
+}
+
+/* listening: he tilts his head 2 degrees, as one image */
+.owl-pose.listening {
+  transform: rotate(-2deg);
+}
+
+/* breathing: scaleY 1 to 1.012 over 4 s, about his base */
+.owl-breathe {
+  animation: owl-breathe 4s ease-in-out infinite alternate;
+}
+
+@keyframes owl-breathe {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.012);
+  }
+}
+
+.owl-img {
+  position: absolute;
+  max-width: none;
+  display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* a soft contact shadow so he stands on the card */
+.owl-contact {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(96, 66, 40, 0.2), rgba(96, 66, 40, 0.08) 62%, rgba(96, 66, 40, 0));
+  mix-blend-mode: multiply;
+}
+
+.owl-photo {
+  z-index: 0;
+}
+
+.owl-hit {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 44%;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.owl-hit-idle {
+  pointer-events: none;
+  cursor: default;
+}
+
+.owl-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  color: var(--ink-soft, #6b5644);
+}
+
+/* the line under the owl: padding 6 20 18 */
+.coach-card-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: 6px 20px 18px;
+}
+
+.coach-card-body:empty {
+  padding: 0;
+}
+
+.coach-card-body.portrait {
+  right: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-line {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink, #33241a);
+  text-wrap: pretty;
+  -webkit-user-select: none;
+  user-select: none;
+  animation: fade-in 160ms ease-out backwards;
+}
+
+.coach-line.kid {
+  font-size: 21px;
+  line-height: 29px;
+}
+
+.coach-line.kid.portrait {
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.coach-line.grownup {
+  font-size: 17px;
+  line-height: 25px;
+}
+
+.coach-line.exiting {
+  animation: line-out 140ms ease-in forwards;
+}
+
+@keyframes line-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* read-along: the sentence being spoken is ink, the others rest a little softer */
+.sentence {
+  opacity: 0.5;
+  transition: opacity 260ms ease;
+}
+
+.sentence.now {
+  opacity: 1;
+}
+
+.card-quiet {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.follow-up {
+  margin-top: 10px;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.follow-up.kid {
+  height: 60px;
+  padding: 0 28px;
+  font-size: 19px;
+}
+
+.card-kings {
+  margin-top: 14px;
+  animation: rise-in 240ms var(--ease-out, ease-out) backwards;
+}
+
+/* ---------- the two kings (4.4) ---------- */
+
+.side-picker {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.side-king {
+  flex: none;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 36% 28%, #fffdf7 0%, var(--cream, #fbf6ea) 52%, #efe3c9 100%);
+  --lift: 0 7px 14px rgba(42, 27, 18, 0.22), 0 2px 4px rgba(42, 27, 18, 0.16);
+  --lift-pressed: 0 3px 7px rgba(42, 27, 18, 0.2), 0 1px 2px rgba(42, 27, 18, 0.14);
+  --face: inset 0 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 -2.5px 0 rgba(150, 116, 78, 0.24);
+  box-shadow: var(--lift), var(--face);
+  animation: rise-in 240ms var(--ease-out, ease-out) backwards;
+}
+
+.side-king + .side-king {
+  animation-delay: 40ms;
+}
+
+.side-king[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+.side-king img {
+  width: 84%;
+  height: 84%;
+  margin-top: -7%;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 1.2px rgba(40, 24, 12, 0.3));
+}
+
+/* ---------- Ask Ollie (3.5, 7.2) ---------- */
+
+.ask-wrap {
+  position: absolute;
+  z-index: 5;
+}
+
+.ask-slot {
+  position: absolute;
+  z-index: 5;
+}
+
+.ask-slot.kings {
+  display: grid;
+  place-items: center;
+}
+
+.ask-slot.follow .follow-up {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 10px;
+}
+
+/* walnut, a brass ring, the microphone and the label in cream */
+.ask {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #7a543b 0%, #6e4a32 20%, #5f3f29 62%, #53351f 100%);
+  --lift: 0 8px 16px rgba(74, 47, 30, 0.32), 0 2px 3px rgba(42, 27, 18, 0.3);
+  --lift-pressed: 0 4px 8px rgba(74, 47, 30, 0.28), 0 1px 1.5px rgba(42, 27, 18, 0.26);
+  --face: inset 0 1.5px 0 rgba(255, 225, 185, 0.3), inset 0 -3px 0 rgba(20, 10, 4, 0.35);
+  box-shadow:
+    0 0 0 3px var(--brass-ring, #c9a24b),
+    0 0 0 3.5px rgba(120, 86, 28, 0.45),
+    var(--lift),
+    var(--face);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 340ms cubic-bezier(0.3, 1.55, 0.55, 1),
+    box-shadow 240ms ease-out;
+}
+
+.ask[data-pressed] {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 0 3px var(--brass-ring, #c9a24b),
+    0 0 0 3.5px rgba(120, 86, 28, 0.45),
+    var(--lift-pressed),
+    var(--face);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+
+.ask:disabled {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* a sheen across the upper half of the brass-ringed walnut */
+.ask::before {
+  content: '';
+  position: absolute;
+  inset: 3px 10px auto;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 226, 190, 0.14), rgba(255, 226, 190, 0));
+  pointer-events: none;
+}
+
+.ask-grain {
+  opacity: 0.26;
+}
+
+.ask-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  animation: fade-in 160ms ease-out backwards;
+}
+
+.ask-mic {
+  flex: none;
+  filter: drop-shadow(0 1px 0 rgba(20, 10, 4, 0.4));
+}
+
+.ask-label {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 25px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(20, 10, 4, 0.45);
+}
+
+/* thinking: "Hmm" and three dots stepping every 400 ms */
+.ask-dots span {
+  display: inline-block;
+  opacity: 0;
+  animation: 1.6s steps(1, end) infinite;
+}
+
+.ask-dots span:nth-child(1) {
+  animation-name: dot-1;
+}
+
+.ask-dots span:nth-child(2) {
+  animation-name: dot-2;
+}
+
+.ask-dots span:nth-child(3) {
+  animation-name: dot-3;
+}
+
+@keyframes dot-1 {
+  0% {
+    opacity: 0;
+  }
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes dot-2 {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes dot-3 {
+  0% {
+    opacity: 0;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* listening: the ring breathes from 3px to 7px and back every 1.6 s */
+.ask-halo {
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+  background: linear-gradient(170deg, #e4c67f 0%, var(--brass-ring, #c9a24b) 45%, #ad8634 100%);
+  box-shadow: 0 0 12px rgba(201, 162, 75, 0.35);
+  transform: scale(var(--halo-sx), var(--halo-sy));
+  animation: halo-breathe 1.6s ease-in-out infinite;
+}
+
+/* held down while listening: the halo sinks with the button */
+.ask-wrap:has(> .ask[data-pressed]) .ask-halo {
+  translate: 0 2px;
+}
+
+@keyframes halo-breathe {
+  0%,
+  100% {
+    transform: scale(var(--halo-sx), var(--halo-sy));
+  }
+  50% {
+    transform: scale(1, 1);
+  }
+}
+
+/* "Point out tactics": a small brass dot */
+.ask-dot {
+  position: absolute;
+  top: 12px;
+  right: 22px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #f2d58e, var(--brass, #bf7c10) 70%);
+  box-shadow:
+    0 0 0 1.5px rgba(251, 246, 234, 0.8),
+    0 1px 2px rgba(20, 10, 4, 0.4);
+}
+
+/* ---------- coach prompt buttons (3.5, 8.1) ---------- */
+
+.prompt {
+  position: absolute;
+  z-index: 5;
+}
+
+.prompt .wood-pill {
+  position: absolute;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.prompt .prompt-second {
+  font-size: 20px;
+}
+
+.prompt.row .wood-pill {
+  padding: 0 12px;
+  font-size: 19px;
+}
+
+/* ---------- shelf (3.5, 4.4, 8.3) ---------- */
+
+.shelf-button {
+  position: absolute;
+  z-index: 5;
+}
+
+.shelf.hidden .shelf-button,
+.shelf.hidden .shelf-label {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.shelf.hidden .shelf-button:disabled {
+  opacity: 0;
+}
+
+.shelf-label {
+  position: absolute;
+  z-index: 5;
+  width: 92px;
+  margin-left: -46px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 14px;
+  padding-top: 3px;
+  color: var(--ink-soft, #6b5644);
+  white-space: normal;
+  pointer-events: none;
+  animation: fade-in 200ms ease-out backwards;
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.shelf-label.asking {
+  color: var(--ink, #33241a);
+  font-weight: 700;
+}
+
+.shelf.inactive .shelf-label {
+  opacity: 0.28;
+}
+
+/* New game, first tap: "Start over?" and a brass ring for 3 s */
+.shelf-button.confirming {
+  --lift: 0 0 0 3px var(--brass-ring, #c9a24b), 0 6px 12px rgba(74, 47, 30, 0.28), 0 1.5px 2.5px rgba(42, 27, 18, 0.2);
+  --lift-pressed: 0 0 0 3px var(--brass-ring, #c9a24b), 0 3px 6px rgba(74, 47, 30, 0.24);
+}
+
+/* portrait has no label row: the question shows as a small chip under the button */
+.shelf-chip {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #33241a);
+  background: var(--cream, #fbf6ea);
+  box-shadow: 0 3px 8px rgba(74, 47, 30, 0.22);
+  animation: fade-in 160ms ease-out backwards;
+  pointer-events: none;
+}
+
+.shelf-medallion {
+  position: relative;
+}
+
+.shelf-sparkle {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* ---------- the medallion (3.8) ---------- */
+
+.medallion {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background-repeat: no-repeat;
+  box-shadow: 0 4px 8px rgba(74, 47, 30, 0.35);
+}
+
+.medallion-fallback {
+  background: radial-gradient(circle at 38% 32%, #e2c27a, var(--brass-ring, #c9a24b) 60%, #a9822f);
+}
+
+.shelf-button .medallion {
+  box-shadow:
+    0 2px 4px rgba(74, 47, 30, 0.35),
+    0 0 0 1px rgba(110, 74, 50, 0.2);
+}
+
+/* light catching the brass: a soft band passes once across the medallion */
+.medallion-sheen {
+  position: absolute;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shelf-button .medallion-sheen {
+  left: 12%;
+  top: 12%;
+  width: 76%;
+  height: 76%;
+}
+
+.badge-medal .medallion-sheen {
+  inset: 0;
+}
+
+.medallion-sheen::before {
+  content: '';
+  position: absolute;
+  inset: -30% -70%;
+  background: linear-gradient(105deg, rgba(255, 246, 214, 0) 38%, rgba(255, 246, 214, 0.78) 50%, rgba(255, 246, 214, 0) 62%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translateX(-46%);
+}
+
+.shelf-button.glint .medallion-sheen::before {
+  animation: sheen-pass 1050ms 120ms ease-in-out;
+}
+
+.medallion-sheen.arrive::before {
+  animation: sheen-pass 1100ms 260ms ease-in-out;
+}
+
+@keyframes sheen-pass {
+  0% {
+    opacity: 0;
+    transform: translateX(-46%);
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(46%);
+  }
+}
+
+/* the Secrets button: a soft brass bloom as the medallion settles in */
+.shelf-button.glint {
+  animation: settle-in 620ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes settle-in {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(2px) scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- the secret badge (3.5, 8.3) ---------- */
+
+.badge-wrap {
+  position: absolute;
+  z-index: 12;
+}
+
+.badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  border: 0;
+  padding: 0 26px 0 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  color: var(--ink, #33241a);
+  background: linear-gradient(180deg, #eed8b0 0%, #e8cfa3 24%, #ddbf8f 64%, #d2b080 100%);
+  --lift: 0 9px 18px rgba(74, 47, 30, 0.26), 0 2px 3px rgba(42, 27, 18, 0.2);
+  --lift-pressed: 0 4px 9px rgba(74, 47, 30, 0.22), 0 1px 1.5px rgba(42, 27, 18, 0.18);
+  --face: inset 0 1.5px 0 rgba(255, 246, 226, 0.78), inset 0 -3px 0 rgba(160, 120, 70, 0.38);
+  box-shadow: var(--lift), var(--face);
+  animation:
+    rise-in 220ms var(--ease-out, ease-out) backwards,
+    badge-warm 1600ms 180ms ease-out backwards;
+}
+
+.badge[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+/* on arrival a warm brass light swells under the pill and settles */
+@keyframes badge-warm {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(242, 205, 120, 0),
+      var(--lift),
+      var(--face);
+  }
+  30% {
+    box-shadow:
+      0 0 22px 4px rgba(242, 205, 120, 0.55),
+      var(--lift),
+      var(--face);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(242, 205, 120, 0),
+      var(--lift),
+      var(--face);
+  }
+}
+
+.badge-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.badge-kicker {
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--ink-soft, #6b5644);
+}
+
+.badge-title {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 27px;
+  line-height: 31px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-medal {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.badge-wrap.tucking .badge {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 240ms ease,
+    transform 240ms ease;
+}
+
+/* ---------- face-down medallion (8.3) ---------- */
+
+.face-down {
+  display: flex;
+  justify-content: center;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.face-down-button {
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.face-down-hollow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(120, 84, 48, 0.2), rgba(120, 84, 48, 0.08) 70%);
+  box-shadow:
+    inset 0 3px 6px rgba(74, 47, 30, 0.3),
+    0 1px 0 rgba(255, 250, 238, 0.7);
+}
+
+/* a little warm light escapes from under the coin, slowly, like something waiting there */
+.face-down-hollow::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(242, 205, 120, 0.5), rgba(242, 205, 120, 0) 100%);
+  opacity: 0.35;
+  animation: hollow-glow 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes hollow-glow {
+  to {
+    opacity: 0.85;
+  }
+}
+
+.face-down-coin {
+  position: relative;
+  display: block;
+  animation: coin-settle 7s ease-in-out 1.5s infinite;
+}
+
+/* now and then the coin rocks a little, as if something under it wants out */
+@keyframes coin-settle {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  89% {
+    transform: rotate(-4deg) translateY(-1px);
+  }
+  92% {
+    transform: rotate(3deg);
+  }
+  95% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* the back of a medallion: turned wood with a rim groove, no star, no words */
+.medallion-back {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  background-image:
+    url('/assets/table-wood-512.webp'),
+    radial-gradient(circle at 50% 50%, #c4935f 0%, #b9895a 52%, #a57648 66%, #c19160 70%, #b2834f 84%, #9c6e42 100%);
+  background-size:
+    160px,
+    100% 100%;
+  background-blend-mode: multiply, normal;
+  box-shadow:
+    0 4px 8px rgba(74, 47, 30, 0.34),
+    inset 0 1.5px 0 rgba(255, 236, 206, 0.45),
+    inset 0 -2px 0 rgba(60, 36, 18, 0.3);
+}
+
+.medallion-back::after {
+  content: '';
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 1.5px rgba(60, 36, 18, 0.4),
+    0 1px 0 rgba(255, 236, 206, 0.35);
+}
+
+/* ---------- the Secrets tray (8.3) ---------- */
+
+.tray {
+  position: absolute;
+  z-index: 20;
+  border-radius: 22px;
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ecd7ae 0%, #e3c99a 48%, #d8bb88 100%);
+  box-shadow:
+    0 2px 3px rgba(42, 27, 18, 0.18),
+    0 18px 36px rgba(74, 47, 30, 0.3),
+    inset 0 1.5px 0 rgba(255, 246, 226, 0.75),
+    inset 0 -3px 0 rgba(150, 112, 64, 0.35),
+    inset 0 0 0 1px rgba(150, 112, 64, 0.22);
+  animation: tray-in 280ms var(--ease-out, ease-out) backwards;
+}
+
+.tray.row {
+  animation-name: tray-up;
+}
+
+.tray.exiting {
+  animation: tray-out 200ms ease-in forwards;
+}
+
+.tray-grain {
+  opacity: 0.32;
+}
+
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes tray-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes tray-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.tray-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tray-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 25px;
+  line-height: 30px;
+  color: var(--ink, #33241a);
+}
+
+.tray-close {
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+
+.tray-hollows {
+  position: relative;
+  display: grid;
+  gap: 18px 12px;
+  align-content: start;
+  justify-items: center;
+}
+
+.tray.grid .tray-hollows {
+  margin: auto 0;
+}
+
+.tray-foot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.tray-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 60px;
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  border-radius: 16px;
+}
+
+.tray-cell.found {
+  animation: rise-in 240ms var(--ease-out, ease-out) backwards;
+}
+
+/* a round hollow carved into the panel */
+.tray-hollow {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(120, 84, 48, 0.24), rgba(120, 84, 48, 0.1) 72%);
+  box-shadow:
+    inset 0 3px 6px rgba(74, 47, 30, 0.38),
+    inset 0 -1px 0 rgba(255, 240, 210, 0.35),
+    0 1px 0 rgba(255, 246, 226, 0.7);
+}
+
+.tray-hollow.empty {
+  background: radial-gradient(circle at 50% 40%, rgba(120, 84, 48, 0.26), rgba(120, 84, 48, 0.12) 75%);
+}
+
+.tray-name {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 17px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--ink, #33241a);
+}
+
+.tray.row .tray-name {
+  font-size: 16px;
+  line-height: 18px;
+}
+
+/* ---------- captured pieces (2.1) ---------- */
+
+.captured {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.captured-piece {
+  position: absolute;
+  display: block;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 1.4px 1.1px rgba(40, 24, 12, 0.3));
+}
+
+.captured.column .captured-piece.arriving {
+  animation: captured-in-x 180ms var(--ease-out, ease-out) backwards;
+}
+
+.captured.row[data-testid='captured-opponent'] .captured-piece.arriving {
+  animation: captured-in-down 180ms var(--ease-out, ease-out) backwards;
+}
+
+.captured.row[data-testid='captured-player'] .captured-piece.arriving {
+  animation: captured-in-up 180ms var(--ease-out, ease-out) backwards;
+}
+
+@keyframes captured-in-x {
+  from {
+    opacity: 0;
+    transform: translateX(26px) scale(0.86);
+  }
+}
+
+@keyframes captured-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.86);
+  }
+}
+
+@keyframes captured-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.86);
+  }
+}
+
+.captured-diff {
+  position: absolute;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink-soft, #6b5644);
+  font-variant-numeric: tabular-nums;
+  animation: fade-in 200ms ease-out backwards;
+}
+
+.captured-diff.row {
+  text-align: left;
+}
+
+/* ---------- Grown-Up: opening and moves (8.6) ---------- */
+
+.grownup-info {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fade-in 220ms ease-out backwards;
+}
+
+.grownup-info.exiting {
+  animation: line-out 140ms ease-in forwards;
+}
+
+.grownup-info.compact {
+  gap: 4px;
+}
+
+.opening {
+  flex: none;
+}
+
+.opening-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.opening-name {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-variation-settings: var(--title-variation);
+  font-size: 21px;
+  line-height: 26px;
+  color: var(--ink, #33241a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opening.compact .opening-name {
+  font-size: 19px;
+  line-height: 24px;
+}
+
+.opening-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-soft, #6b5644);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.opening.compact .opening-sub {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.opening-idea {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-soft, #6b5644);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.move-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: grid;
+  column-gap: 12px;
+  align-content: start;
+  font-size: 15px;
+  line-height: 26px;
+  color: var(--ink-soft, #6b5644);
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: none;
+}
+
+.move-list::-webkit-scrollbar {
+  display: none;
+}
+
+.move-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.move-number {
+  flex: none;
+  min-width: 1.2em;
+  margin-right: 2px;
+  color: var(--ink-soft, #6b5644);
+}
+
+.move {
+  border: 0;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  line-height: 24px;
+  color: var(--ink-soft, #6b5644);
+  cursor: pointer;
+}
+
+.move:disabled {
+  cursor: default;
+  color: var(--ink-soft, #6b5644);
+}
+
+.move.latest {
+  color: var(--ink, #33241a);
+  font-weight: 700;
+  background: var(--last-move, rgba(236, 186, 92, 0.3));
+}
+
+.move.viewing {
+  color: var(--ink, #33241a);
+  box-shadow: inset 0 0 0 1.5px rgba(107, 86, 68, 0.55);
+}
+
+.move.empty {
+  padding: 0 5px;
+}
+
+.move-tag {
+  margin-left: 5px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  vertical-align: 1px;
+  color: var(--ink-soft, #6b5644);
+  background: rgba(74, 46, 29, 0.08);
+}
+
+/* ---------- whisper bar (8.6) ---------- */
+
+.whisper {
+  position: absolute;
+  z-index: 5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.whisper-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #3a2618;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 240, 210, 0.4),
+    0 0 0 0.5px rgba(20, 10, 4, 0.3);
+}
+
+.whisper-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  transform-origin: 50% 100%;
+  background: linear-gradient(90deg, #f6e8cb 0%, #ebd6b0 55%, #d9bf94 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.8);
+  transition: transform 900ms cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.whisper-tag {
+  position: absolute;
+  right: 22px;
+  padding: 3px 9px 4px;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #33241a);
+  background: var(--cream, #fbf6ea);
+  box-shadow:
+    0 3px 8px rgba(74, 47, 30, 0.24),
+    0 0 0 0.5px rgba(110, 74, 50, 0.2);
+  animation: tag-life 2000ms ease forwards;
+}
+
+@keyframes tag-life {
+  0% {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- opponent picker and the ladder (4.4, 8.2) ---------- */
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.picker-cell {
+  border: 0;
+  padding: 8px 2px 9px;
+  border-radius: 18px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 60px;
+  min-height: 60px;
+  color: var(--ink-soft, #6b5644);
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+/* the one playing now rests on a soft cream plate */
+.picker-cell.current {
+  color: var(--ink, #33241a);
+  background: rgba(255, 251, 242, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 2px 6px rgba(74, 47, 30, 0.1);
+}
+
+.picker-cell.offered {
+  color: var(--ink, #33241a);
+}
+
+.picker-cell.offered .token {
+  animation: offer-glow 2400ms 300ms ease-in-out 2;
+}
+
+@keyframes offer-glow {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.picker-token {
+  display: grid;
+  place-items: center;
+}
+
+.picker-name {
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: rise-in 220ms var(--ease-out, ease-out) backwards;
+}
+
+.ladder-line {
+  margin: 0;
+  font-size: 17px;
+  line-height: 23px;
+  color: var(--ink, #33241a);
+  text-align: center;
+}
+
+.ladder-tokens {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.ladder-tokens .picker-cell {
+  width: 108px;
+}
+
+/* portrait: each token beside its name */
+.ladder.compact .ladder-tokens {
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.ladder.compact .picker-cell {
+  width: auto;
+  flex-direction: row;
+  gap: 10px;
+  padding: 4px 16px 4px 4px;
+  border-radius: 30px;
+}
+
+.card-quiet .picker-name {
+  font-size: 12.5px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.card-quiet .picker-cell {
+  padding: 5px 2px 6px;
+  gap: 4px;
+}
+
+/* the player's captured row steps aside while a short card body needs its space */
+.captured.row.veiled {
+  opacity: 0;
+}
+
+/* ---------- under the tray and the corner ---------- */
+
+.opponent-row,
+.quiet,
+.coach-card,
+.ask-wrap,
+.prompt,
+.ask-slot,
+.badge-wrap,
+.shelf-slot,
+.captured.row {
+  transition: opacity 200ms ease;
+}
+
+.shelf-slot.veiled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rail-root.landscape.covered :is(.opponent-row, .quiet, .coach-card, .ask-wrap, .prompt, .ask-slot, .badge-wrap, .shelf-slot),
+.rail-root.portrait.covered :is(.coach-card, .ask-wrap, .prompt, .ask-slot, .captured.row[data-testid='captured-player']) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- reduced motion: no breathing, no sheens, nothing bouncing ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .owl-breathe,
+  .ask-halo,
+  .face-down-coin,
+  .picker-cell.offered .token,
+  .ask-dots span,
+  .face-down-hollow::after {
+    animation: none;
+  }
+
+  .ask-dots span {
+    opacity: 1;
+  }
+
+  .medallion-sheen::before {
+    animation: none !important;
+  }
+
+  .tile,
+  .quiet-item,
+  .badge,
+  .badge-medal,
+  .prompt .wood-pill,
+  .side-king,
+  .card-kings,
+  .follow-up,
+  .picker-cell,
+  .ladder,
+  .face-down,
+  .tray,
+  .ask-anything,
+  .tray-cell.found {
+    animation: fade-in 160ms ease-out backwards;
+  }
+
+  .peg {
+    animation: fade-in 200ms ease-out backwards;
+  }
+
+  .owl-pose,
+  .owl-scale,
+  .whisper-fill {
+    transition-duration: 1ms;
+  }
+
+  .shelf-button.glint {
+    animation: none;
+  }
+}

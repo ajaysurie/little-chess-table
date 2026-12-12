@@ -1,0 +1,9 @@
+node_modules
+dist
+screenshots
+design-reference
+test-results
+playwright-report
+public/engine
+.git
+.DS_Store

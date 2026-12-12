@@ -1,0 +1,509 @@
+// Ollie, the coach (DESIGN.md 7, 9.3): one card for all his words, the marks he draws, the question tiles
+// and his voice. The coach machine:
+//
+//   idle -> tilesOpen (tap Ask Ollie) -> thinking (a tile, typed or heard text) -> speaking -> resting
+//   resting -> idle after 20 s, or when a piece is touched or a move is made (the card closes, marks clear)
+//   any -> idle when Ask Ollie is pressed while he speaks
+//
+// The nudge, the secret badge, the game's start and end and the demos enter at `speaking` with their fixed
+// lines (say()). The tiles stay up under an answer, so the next step of the hint ladder is one tap away.
+// Every chess statement comes from buildPositionFacts and the plans (7.5, 7.6); nothing here judges a move.
+import { create } from 'zustand';
+import { playSound, setDucked } from '../audio/sound';
+import { buildPositionFacts } from '../chess/facts';
+import { fenKey, tryLoad } from '../chess/rules';
+import type { Color, PieceSymbol, PositionFacts, Square } from '../chess/types';
+import type { Analyst } from '../engine/analyst';
+import { within } from '../engine/appEngines';
+import type { DemoScript } from './demos';
+import { explainDemo } from './demos';
+import { nextHint } from './hintLadder';
+import type { HintState, TacticSecret } from './hintLadder';
+import { intentForTile, parseAlternatives, questionFor } from './intents';
+import type { Tile } from './intents';
+import { NO_LINE, hasLine, renderLine } from './lines';
+import { planFor } from './plans';
+import type { CoachPlan, Mark, Mode, ParsedIntent } from './types';
+import { createSpeaker } from './voice/speak';
+import type { Speaker, SpeakerMode } from './voice/speak';
+import { splitSentences } from './llm/checks';
+
+export type CoachPhase = 'idle' | 'tilesOpen' | 'listening' | 'thinking' | 'speaking' | 'resting';
+export type MicState = 'unsupported' | 'off' | 'ready' | 'blocked';
+
+/** What the coach needs to know about the table when he answers. */
+export interface CoachSnapshot {
+  fen: string;
+  player: Color;
+  mode: Mode;
+  level: number;
+  /** "Sleepy Cub" */
+  oppName: string;
+  playerName: string;
+  /** the piece in the player's hand */
+  selected: Square | null;
+  /** where the player's last move landed */
+  lastMovedSquare: Square | null;
+  lastOpponentMove?: { fenBefore: string; uci: string; gift: boolean };
+  /** speak lines aloud ("Ollie's voice": on in Kid Mode, off in Grown-Up Mode by default) */
+  speak: boolean;
+  /** a game is on the board (not choosing a side) */
+  inGame: boolean;
+}
+
+/** The game side of the table, registered once by the game store. */
+export interface CoachHost {
+  snapshot(): CoachSnapshot;
+  analyst(): Analyst | null;
+  takeBack(): void;
+  newGame(): void;
+  /** at setup Ask Ollie repeats the invitation to choose a side */
+  greet(): void;
+  startDemo(script: DemoScript): void;
+}
+
+export interface FollowUpView {
+  label: 'Show me' | 'Tell me more';
+}
+
+export interface CoachState {
+  phase: CoachPhase;
+  /** the question tiles are up (in tilesOpen, and under an answer) */
+  tiles: boolean;
+  line: string | null;
+  lineKey: number;
+  /** the sentence being spoken (the read-along), or null */
+  activeSentence: number | null;
+  /** changes at each spoken sentence start: the owl dips */
+  sentenceKey: number;
+  /** changes for the quiet praise: the owl nods */
+  nodKey: number;
+  /** coach marks on the board (3.6) */
+  marks: Mark[];
+  followUp: FollowUpView | null;
+  mic: MicState;
+
+  askTap(): void;
+  /** Ask Ollie pressed while he speaks: the speech stops and the card closes */
+  stop(): void;
+  tile(id: Tile): void;
+  /** a final speech result (or __sct.hear): the parser runs over the alternatives */
+  hear(alternatives: readonly string[]): void;
+  /** typed text (Grown-Up "Ask anything") */
+  ask(text: string): void;
+  showMe(): void;
+  /** a fixed line from the game (greeting, nudge, badge, demo, game end) */
+  say(text: string, opts?: SayOptions): void;
+  /** marks with no words (the nudge's show step draws them with its line through say) */
+  setMarks(marks: Mark[]): void;
+  /** a piece was touched or a move was made: resting -> idle, the card closes and the marks clear */
+  touch(): void;
+  /** a tap on the board: open tiles close */
+  boardTap(): void;
+  /** the face-down medallion: the hint ladder for that tactic */
+  tacticHint(secret: TacticSecret): void;
+  /** the quiet praise: the owl nods with the nod note, no words */
+  nod(): void;
+  close(): void;
+}
+
+export interface SayOptions {
+  marks?: Mark[];
+  /** stays up until the game moves on (greeting, nudge, game end): no 20 s rest */
+  persist?: boolean;
+  /** keep the tiles up (default: a fixed line takes the card) */
+  keepTiles?: boolean;
+}
+
+const REST_MS = 20_000;
+const TEXT_MS_PER_SENTENCE = 1200;
+const FACTS_WAIT_MS = 900;
+
+let host: CoachHost | null = null;
+let speaker: Speaker = createSpeaker({ mode: 'none' });
+let speechUnlocked = false;
+/** a line shown before speech could start (real voice before the first touch) */
+let pendingSpeech: { text: string; lineKey: number; mode: Mode } | null = null;
+let restTimer: ReturnType<typeof setTimeout> | null = null;
+let textTimer: ReturnType<typeof setTimeout> | null = null;
+/** bumps with every new line or close: a finished speech only moves on if it is still current */
+let speechSerial = 0;
+/** bumps with every new question: a late answer to an older one is dropped */
+let answerSerial = 0;
+let hint: HintState | undefined;
+let hintQuestion: string | null = null;
+let takeKey = '';
+let takePresses = 0;
+let lastFollow: { kind: 'take' | 'hint'; intent: ParsedIntent } | null = null;
+let lastSpoken: string | null = null;
+
+/** Register the game side and choose the voice: real speech, the test recorder, or text only. */
+export function initCoach(opts: { host: CoachHost; voice: SpeakerMode; voiceURI?: string; rate?: number }): Speaker {
+  host = opts.host;
+  speaker = createSpeaker({
+    mode: opts.voice,
+    voiceURI: opts.voiceURI,
+    rate: opts.rate,
+    // sounds drop to 35% while Ollie speaks (5.4)
+    onSpeakingChange: (speaking) => setDucked(speaking),
+  });
+  speechUnlocked = opts.voice !== 'real';
+  return speaker;
+}
+
+export function coachSpeaker(): Speaker {
+  return speaker;
+}
+
+/**
+ * The first touch of the session (trap 3): iOS only speaks after speech started inside a gesture. A line
+ * shown before that (the greeting) is spoken now if it is still on the card.
+ */
+export function unlockSpeech(): void {
+  if (speechUnlocked) return;
+  speechUnlocked = true;
+  speaker.unlock();
+  const pending = pendingSpeech;
+  pendingSpeech = null;
+  if (!pending) return;
+  // the touch may be the very tap that answers the line (a king): wait for it to land
+  setTimeout(() => {
+    const s = useCoach.getState();
+    if (s.lineKey === pending.lineKey && s.line === pending.text) speakNow(pending.text, pending.mode, pending.lineKey, s.phase === 'resting' && !restTimer);
+  }, 400);
+}
+
+function snapshot(): CoachSnapshot | null {
+  try {
+    return host?.snapshot() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function clearTimers(): void {
+  if (restTimer) clearTimeout(restTimer);
+  if (textTimer) clearTimeout(textTimer);
+  restTimer = null;
+  textTimer = null;
+}
+
+function render(id: string, mode: Mode, slots: Record<string, string | undefined>): string | null {
+  if (!id || id === NO_LINE || !hasLine(id, mode)) return null;
+  try {
+    return renderLine(id, mode, slots);
+  } catch {
+    return null;
+  }
+}
+
+/** After a line is said: rest, and close the card after 20 s unless it persists. */
+function toResting(serial: number, persist: boolean): void {
+  if (serial !== speechSerial) return;
+  useCoach.setState({ phase: 'resting', activeSentence: null });
+  if (restTimer) clearTimeout(restTimer);
+  restTimer = persist
+    ? null
+    : setTimeout(() => {
+        if (serial === speechSerial) useCoach.getState().close();
+      }, REST_MS);
+}
+
+/** Speaks (or shows, with the voice off) the current line. */
+function speakNow(text: string, mode: Mode, lineKey: number, persist: boolean): void {
+  const serial = speechSerial;
+  if (useCoach.getState().lineKey !== lineKey) return;
+  useCoach.setState({ phase: 'speaking', activeSentence: 0 });
+  lastSpoken = text;
+  void speaker
+    .speak(text, mode, {
+      onSentenceStart: (index) => {
+        if (serial !== speechSerial) return;
+        useCoach.setState((s) => ({ activeSentence: index, sentenceKey: s.sentenceKey + 1 }));
+      },
+    })
+    .then(() => toResting(serial, persist));
+}
+
+/** Puts a line on the card and speaks it: the `speaking` state, then `resting`. */
+function showLine(text: string, mode: Mode, opts: { persist: boolean; speak: boolean }): void {
+  clearTimers();
+  speaker.stop();
+  const serial = ++speechSerial;
+  const lineKey = useCoach.getState().lineKey + 1;
+  useCoach.setState({ line: text, lineKey, activeSentence: null });
+  if (!opts.speak) {
+    // Grown-Up Mode reads by default: the line stays as text for 1.2 s per sentence before resting
+    useCoach.setState({ phase: 'speaking' });
+    lastSpoken = text;
+    textTimer = setTimeout(() => toResting(serial, opts.persist), TEXT_MS_PER_SENTENCE * Math.max(1, splitSentences(text).length));
+    return;
+  }
+  if (!speechUnlocked) {
+    // a real voice cannot start before the first touch: show it now, speak it then
+    pendingSpeech = { text, lineKey, mode };
+    toResting(serial, opts.persist);
+    return;
+  }
+  speakNow(text, mode, lineKey, opts.persist);
+}
+
+async function factsFor(snap: CoachSnapshot): Promise<PositionFacts | null> {
+  let lines;
+  const analyst = host?.analyst() ?? null;
+  if (analyst) {
+    const mine = snap.fen.split(' ')[1] === snap.player;
+    const search = analyst.pending(snap.fen, 'facts') ?? (mine ? analyst.analyse(snap.fen, 'facts') : null);
+    lines = (await within(search, FACTS_WAIT_MS))?.lines;
+  }
+  try {
+    return buildPositionFacts({ fen: snap.fen, player: snap.player, lines, lastOpponentMove: snap.lastOpponentMove });
+  } catch {
+    return null;
+  }
+}
+
+function resetForPosition(fen: string): void {
+  const key = fenKey(fen);
+  if (key !== takeKey) {
+    takeKey = key;
+    takePresses = 0;
+    hintQuestion = null;
+  }
+}
+
+/** Marks at once, then the line (7.5). A plan with no line keeps the question already on the card. */
+function present(plan: CoachPlan, snap: CoachSnapshot, serial: number, follow: typeof lastFollow): void {
+  if (serial !== answerSerial) return;
+  const st = useCoach.getState();
+  const text = render(plan.lineId, snap.mode, { ...plan.slots, name: snap.playerName });
+  const followUp: FollowUpView | null = plan.followUp === 'show-me' ? { label: 'Show me' } : null;
+  lastFollow = followUp ? follow : null;
+  useCoach.setState({ marks: plan.marks, followUp });
+  if (text) {
+    if (plan.ask) hintQuestion = text;
+    showLine(text, snap.mode, { persist: false, speak: snap.speak });
+    return;
+  }
+  // hint step 2: a ring on the piece and no words; the step-1 question stays on the card
+  const keep = st.line ?? hintQuestion;
+  if (plan.marks.length > 0 && keep) {
+    clearTimers();
+    ++speechSerial;
+    useCoach.setState({ line: keep, phase: 'resting' });
+    toResting(speechSerial, false);
+    return;
+  }
+  useCoach.setState({ phase: st.tiles ? 'tilesOpen' : 'idle' });
+}
+
+async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?: TacticSecret; question?: string | null } = {}): Promise<void> {
+  const snap = snapshot();
+  if (!snap) return;
+  const serial = ++answerSerial;
+  clearTimers();
+  speaker.stop();
+  ++speechSerial;
+  // the matched question in Ollie's own words while the answer is prepared (7.3); never the raw words
+  if (opts.question) useCoach.setState({ phase: 'thinking', line: opts.question, lineKey: useCoach.getState().lineKey + 1, activeSentence: null });
+  else useCoach.setState({ phase: 'thinking' });
+
+  switch (parsed.intent) {
+    case 'STOP':
+      useCoach.getState().close();
+      return;
+    case 'UNDO':
+      useCoach.getState().close();
+      host?.takeBack();
+      return;
+    case 'NEW_GAME':
+      // by voice a new game still needs the second tap on the shelf: only a finished game starts over
+      useCoach.getState().close();
+      host?.newGame();
+      return;
+    case 'REPEAT':
+      if (lastSpoken) showLine(lastSpoken, snap.mode, { persist: false, speak: snap.speak });
+      else useCoach.setState({ phase: 'idle' });
+      return;
+    default:
+      break;
+  }
+
+  resetForPosition(snap.fen);
+  const facts = await factsFor(snap);
+  if (serial !== answerSerial) return;
+  if (!facts) {
+    useCoach.setState({ phase: useCoach.getState().tiles ? 'tilesOpen' : 'idle' });
+    return;
+  }
+
+  let plan: CoachPlan;
+  try {
+    if (parsed.intent === 'HINT') {
+      const next = nextHint(hint, facts, snap.mode, { oppName: snap.oppName, level: snap.level, secret: opts.secret });
+      hint = next.state;
+      plan = next.plan;
+      present(plan, snap, serial, { kind: 'hint', intent: parsed });
+      return;
+    }
+    if (parsed.intent === 'TAKE') takePresses = opts.pressCount ?? takePresses + 1;
+    plan = planFor(parsed, {
+      facts,
+      mode: snap.mode,
+      oppName: snap.oppName,
+      level: snap.level,
+      selected: snap.selected ?? undefined,
+      lastMovedSquare: snap.lastMovedSquare ?? undefined,
+      pressCount: parsed.intent === 'TAKE' ? takePresses : undefined,
+    });
+  } catch {
+    useCoach.setState({ phase: useCoach.getState().tiles ? 'tilesOpen' : 'idle' });
+    return;
+  }
+  if (parsed.intent === 'OTHER') {
+    // no language model: "I can help with these." and the tiles
+    useCoach.setState({ tiles: true });
+  }
+  if (parsed.intent === 'EXPLAIN' && parsed.topic) {
+    const demo = explainDemo(parsed.topic, facts.fen, facts.player, facts.motifs);
+    if (demo) host?.startDemo(demo);
+  }
+  present(plan, snap, serial, { kind: 'take', intent: parsed });
+}
+
+export const useCoach = create<CoachState>()((set, get) => ({
+  phase: 'idle',
+  tiles: false,
+  line: null,
+  lineKey: 0,
+  activeSentence: null,
+  sentenceKey: 0,
+  nodKey: 0,
+  marks: [],
+  followUp: null,
+  mic: 'off',
+
+  askTap() {
+    const snap = snapshot();
+    if (!snap || !snap.inGame) {
+      host?.greet();
+      return;
+    }
+    const st = get();
+    if (st.tiles || st.phase === 'tilesOpen') {
+      get().close();
+      return;
+    }
+    ++answerSerial;
+    clearTimers();
+    speaker.stop();
+    const serial = ++speechSerial;
+    const text = render(st.mic === 'ready' ? 'ask.tiles.mic' : 'ask.tiles', snap.mode, {});
+    set({ phase: 'tilesOpen', tiles: true, followUp: null, line: text, lineKey: st.lineKey + 1, activeSentence: null });
+    // "Tap a question." is part of opening the tiles: spoken, but Ask Ollie still closes them
+    if (text && snap.speak && speechUnlocked) {
+      lastSpoken = text;
+      void speaker.speak(text, snap.mode).then(() => {
+        if (serial === speechSerial && get().phase === 'tilesOpen') set({ activeSentence: null });
+      });
+    }
+  },
+
+  stop() {
+    get().close();
+  },
+
+  tile(id) {
+    const snap = snapshot();
+    if (!snap) return;
+    void answer(intentForTile(id, snap.mode));
+  },
+
+  hear(alternatives) {
+    const snap = snapshot();
+    if (!snap || !snap.inGame) return;
+    const parsed = parseAlternatives(alternatives, snap.mode);
+    const question =
+      snap.mode === 'kid'
+        ? questionFor(parsed, snap.mode, {
+            piece: snap.selected ? pieceAt(snap.fen, snap.selected) : undefined,
+            oppName: snap.oppName,
+            level: snap.level,
+          })
+        : null;
+    void answer(parsed, { question });
+  },
+
+  ask(text) {
+    const snap = snapshot();
+    if (!snap || !snap.inGame || !text.trim()) return;
+    void answer(parseAlternatives([text], snap.mode));
+  },
+
+  showMe() {
+    const follow = lastFollow;
+    if (!follow) return;
+    set({ followUp: null });
+    if (follow.kind === 'take') void answer(follow.intent, { pressCount: 2 });
+    else void answer(follow.intent);
+  },
+
+  say(text, opts = {}) {
+    const snap = snapshot();
+    const mode: Mode = snap?.mode ?? 'kid';
+    ++answerSerial;
+    set({ marks: opts.marks ?? [], followUp: null, ...(opts.keepTiles ? {} : { tiles: false }) });
+    showLine(text, mode, { persist: !!opts.persist, speak: snap?.speak ?? true });
+  },
+
+  setMarks(marks) {
+    set({ marks });
+  },
+
+  touch() {
+    if (get().phase === 'idle' && !get().line && get().marks.length === 0 && !get().tiles) return;
+    get().close();
+  },
+
+  boardTap() {
+    const st = get();
+    if (st.phase === 'tilesOpen') get().close();
+    else if (st.tiles) set({ tiles: false });
+  },
+
+  tacticHint(secret) {
+    const snap = snapshot();
+    if (!snap) return;
+    void answer({ intent: 'HINT', text: 'hint' }, { secret });
+  },
+
+  nod() {
+    set((s) => ({ nodKey: s.nodKey + 1 }));
+    playSound('nod');
+  },
+
+  close() {
+    ++answerSerial;
+    ++speechSerial;
+    clearTimers();
+    pendingSpeech = null;
+    speaker.stop();
+    lastFollow = null;
+    set({ phase: 'idle', tiles: false, line: null, activeSentence: null, marks: [], followUp: null });
+  },
+}));
+
+/** The piece letter on a square of a FEN, for "Is my knight safe?". */
+function pieceAt(fen: string, sq: Square): PieceSymbol | undefined {
+  return tryLoad(fen)?.get(sq)?.type;
+}
+
+/** For tests: forget the ladder, the press counts and the last line (a new session). */
+export function resetCoachSession(): void {
+  hint = undefined;
+  hintQuestion = null;
+  takeKey = '';
+  takePresses = 0;
+  lastFollow = null;
+  lastSpoken = null;
+}

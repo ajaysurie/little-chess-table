@@ -1,0 +1,268 @@
+// The real table: the board and the rail, read from the game store and Ollie's store.
+import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { Board } from '../board/Board';
+import { Rail } from '../rail/Rail';
+import type { RailProps } from '../rail/Rail';
+import { nudgePrompt, playAgainPrompt, practiceEndPrompt } from '../rail/PromptButtons';
+import type { PromptModel } from '../rail/PromptButtons';
+import { OPPONENTS, tilesFor } from '../rail/railLogic';
+import { TRAY_ORDER } from '../rail/SecretsTray';
+import { useLayout } from '../layout/useLayout';
+import { playSound } from '../audio/sound';
+import { useCoach } from '../coach/coachStore';
+import type { Tile } from '../coach/intents';
+import { boardFen, boardTargets, capturedOf, lastMoveOf, orientationOf, statusWord, useGame } from '../game/gameStore';
+import { positionStatus, currentFen, toPgn } from '../game/history';
+import type { Square } from '../chess/types';
+import { openingFor } from '../chess/openings';
+import type { Opening, OpeningTable } from '../chess/openings';
+import { openingIdea } from '../data/opening-ideas';
+import { tryLoad } from '../chess/rules';
+import type { PieceSymbol } from '../chess/types';
+import { voiceControls } from './voice';
+import type { CornerProvider } from '../grownup/Corner';
+
+let openingTable: OpeningTable | null = null;
+
+function useOpenings(enabled: boolean): OpeningTable | null {
+  const [table, setTable] = useState<OpeningTable | null>(openingTable);
+  useEffect(() => {
+    if (!enabled || table) return;
+    let live = true;
+    void import('../data/openings.json').then((m) => {
+      openingTable = (m.default ?? m) as unknown as OpeningTable;
+      if (live) setTable(openingTable);
+    });
+    return () => {
+      live = false;
+    };
+  }, [enabled, table]);
+  return table;
+}
+
+export function TableApp() {
+  const layout = useLayout();
+  const g = useGame();
+  const coach = useCoach(
+    useShallow((c) => ({
+      phase: c.phase,
+      tiles: c.tiles,
+      line: c.line,
+      lineKey: c.lineKey,
+      activeSentence: c.activeSentence,
+      sentenceKey: c.sentenceKey,
+      nodKey: c.nodKey,
+      marks: c.marks,
+      followUp: c.followUp,
+      mic: c.mic,
+    })),
+  );
+  const voice = voiceControls();
+
+  const fen = boardFen(g);
+  const status = useMemo(() => positionStatus(fen), [fen]);
+  const orientation = orientationOf(g);
+  const opp = OPPONENTS[g.level];
+  const grown = g.mode === 'grownup';
+  const table = useOpenings(grown && g.settings.moveList);
+
+  const opening: Opening | undefined = useMemo(() => {
+    if (!table || !g.record) return undefined;
+    return openingFor([g.record.startFen, ...g.record.plies.map((p) => p.fenAfter)], table);
+  }, [table, g.record]);
+
+  const selectedPiece: PieceSymbol | undefined = g.selected ? tryLoad(fen)?.get(g.selected)?.type : undefined;
+  const opponentHasMoved = !!g.record?.plies.some((p) => p.by === 'opponent');
+
+  const inGame = !!g.record && !g.practice;
+  const practice = g.practice;
+  const practicePos = practice?.positions[practice.index];
+
+  let prompt: PromptModel | null = null;
+  if (g.machine === 'nudgeOpen') prompt = nudgePrompt(g.nudgeRetry, g.nudgeAnyway);
+  else if (practice?.phase === 'done') prompt = practiceEndPrompt(g.togglePractice, g.practiceMore);
+  else if (practice && practicePos?.type === 'safe-or-not' && practice.phase === 'waiting')
+    prompt = {
+      main: { label: 'Safe', onPress: () => g.practiceSafe(true), testId: 'practice-safe' },
+      second: { label: 'Not safe', onPress: () => g.practiceSafe(false), testId: 'practice-unsafe' },
+    };
+  else if (g.machine === 'gameOver' && !g.demo) prompt = playAgainPrompt(g.newGame, g.result?.winner === 'player');
+
+  const props: RailProps = {
+    layout,
+    mode: g.mode,
+    opponent: {
+      level: g.level,
+      name: opp.name,
+      status: practice ? 'Practice' : statusWord(g),
+      onTokenTap: practice ? undefined : g.togglePicker,
+      practice: practice ? { filled: practice.filled } : null,
+    },
+    captured: inGame ? { ...capturedOf(g), onArrive: () => playSound('tray') } : null,
+    card: {
+      line: coach.line,
+      lineKey: coach.lineKey,
+      activeSentence: coach.activeSentence,
+      followUp: coach.followUp ? { label: coach.followUp.label, onPress: () => useCoach.getState().showMe() } : null,
+      sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide } : null,
+      owl: {
+        listening: coach.phase === 'listening',
+        sentenceKey: coach.sentenceKey || null,
+        nodKey: coach.nodKey || null,
+        onTap: g.machine === 'nudgeOpen' ? g.nudgeShow : undefined,
+      },
+    },
+    ask: {
+      state: coach.phase === 'listening' ? 'listening' : coach.phase === 'thinking' ? 'thinking' : coach.phase === 'speaking' ? 'speaking' : 'idle',
+      micReady: coach.mic === 'ready',
+      tacticDot: grown && g.settings.pointOutTactics,
+      onTap: () => useCoach.getState().askTap(),
+      onHoldStart: voice.holdStart,
+      onHoldEnd: voice.holdEnd,
+      onStop: () => useCoach.getState().stop(),
+    },
+    prompt,
+    shelf: {
+      inPractice: !!practice,
+      newGameNeedsConfirm: !!g.record && g.machine !== 'gameOver' && g.record.plies.length > 0,
+      takeBackDisabled: !practice && (!g.record || g.record.plies.length === 0),
+      secretsGlintKey: g.secretsGlintKey,
+      onTakeBack: g.takeBack,
+      onPractice: g.togglePractice,
+      onSecrets: () => g.openTray(!g.trayOpen),
+      onNewGame: g.newGame,
+    },
+    quiet: {
+      tiles:
+        coach.tiles && inGame
+          ? {
+              tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opp.shortName, opponentIsOllie: g.level === 5, opponentHasMoved }),
+              onTile: (id) => useCoach.getState().tile(id as Tile),
+              onAsk: grown ? (text) => useCoach.getState().ask(text) : undefined,
+            }
+          : null,
+      badge: g.badge && !practice ? { key: g.badge.key, title: g.badge.title, kicker: g.badge.kicker, tuck: g.badge.tuck, onTap: g.badgeTap, onTucked: g.badgeTucked } : null,
+      faceDown: g.faceDown && !practice ? { onTap: g.faceDownTap } : null,
+      picker: g.pickerOpen && !practice ? { current: g.level, onPick: g.pickLevel } : null,
+      ladder: g.ladderOffer && g.machine === 'setup' ? { current: g.level, offered: g.ladderOffer, onPick: g.pickLevel } : null,
+      grownup:
+        grown && g.settings.moveList && g.record && !practice
+          ? {
+              opening: opening ? { name: opening.name, eco: opening.eco, idea: openingIdea(opening.name) } : null,
+              moves: {
+                moves: g.record.plies.map((p) => ({ san: p.san })),
+                startMove: Number(g.record.startFen.split(' ')[5] ?? 1) || 1,
+                blackFirst: g.record.startFen.split(' ')[1] === 'b',
+                viewing: g.viewPly,
+                onView: (ply) => g.viewMove(ply),
+              },
+            }
+          : null,
+    },
+    whisper: grown && g.settings.whisperBar ? (g.whisper ?? { share: 0.5, score: '+0.0' }) : null,
+    tray: g.trayOpen
+      ? {
+          secrets: TRAY_ORDER.map((t) => ({ ...t, found: !!g.secrets.records[t.kind] })),
+          onReplay: g.replaySecret,
+          onClose: () => g.openTray(false),
+        }
+      : null,
+    knob: { open: g.cornerOpen, blockedDot: coach.mic === 'blocked', onOpen: () => g.setCorner(true), onClose: () => g.setCorner(false) },
+    corner: {
+      mode: g.mode,
+      onMode: g.setMode,
+      playerName: g.saved.playerName,
+      onPlayerName: g.setPlayerName,
+      settings: g.settings,
+      onSetting: (key, value) => g.setSetting(key, value),
+      voice: g.saved.voice,
+      onVoice: voice.onVoice,
+      mic: coach.mic,
+      voices: voice.voices,
+      onPlaySample: voice.playSample,
+      llm: { ...g.saved.llm, provider: g.saved.llm.provider as CornerProvider },
+      onLlm: (patch) => g.updateSaved((s) => ({ ...s, llm: { ...s.llm, ...patch } })),
+      llmTest: voice.llmTest,
+      onTestLlm: voice.testLlm,
+      callsThisHour: voice.callsThisHour(),
+      defaultModels: voice.defaultModels,
+      canExport: !!g.record && g.record.plies.length > 0,
+      onExportPgn: () => exportPgn(),
+      onResetSecretsAndPractice: () => {
+        g.updateSaved((s) => ({ ...s, secrets: {}, practice: { tiers: {}, pool: [], ready: [] } }));
+        useGame.setState((st) => ({ secrets: { ...st.secrets, records: {} } }));
+      },
+      onResetEverything: () => {
+        try {
+          localStorage.removeItem('sct.v1');
+        } catch {
+          /* blocked storage: nothing to clear */
+        }
+        location.reload();
+      },
+      version: '1.0.0',
+    },
+    onSound: (name) => playSound(name),
+  };
+
+  const interactive =
+    (g.machine === 'playerTurn' || g.machine === 'nudgeOpen' || (!!practice && practice.phase === 'waiting')) && !g.demo && !g.cornerOpen;
+
+  return (
+    <main className="table" data-layout={layout.mode}>
+      <Board
+        fen={fen}
+        orientation={orientation}
+        S={layout.S}
+        frame={layout.frame}
+        x={layout.board.x}
+        y={layout.board.y}
+        interactive={interactive}
+        selected={g.selected}
+        legalTargets={(from: Square) => boardTargets(useGame.getState(), from)}
+        isOwnPiece={(sq: Square) => {
+          const piece = tryLoad(fen)?.get(sq);
+          if (!piece) return false;
+          if (practice) return piece.color === fen.split(' ')[1];
+          return piece.color === (g.record?.playerColour ?? 'w');
+        }}
+        onSelect={(sq) => {
+          if (!sq) useCoach.getState().boardTap();
+          g.select(sq);
+        }}
+        onMove={g.move}
+        onSound={(name, piece) => playSound(name, piece ? { piece } : undefined)}
+        lastMove={lastMoveOf(g)}
+        check={status.check}
+        marks={coach.marks}
+        coordinates={g.settings.coordinates}
+        promotion={g.promotion}
+        onPromote={g.promote}
+        demo={g.demo}
+        onDemoEnd={g.endDemo}
+        wobble={g.wobble}
+        tipped={g.tipped}
+        sparkle={g.sparkle}
+      />
+      <Rail {...props} />
+    </main>
+  );
+}
+
+function exportPgn(): void {
+  const rec = useGame.getState().record;
+  if (!rec) return;
+  const blob = new Blob([toPgn(rec)], { type: 'application/x-chess-pgn' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `little-chess-table-${new Date().toISOString().slice(0, 10)}.pgn`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// keep the board's current FEN reachable for helpers that only have the store
+export function liveFen(): string {
+  const r = useGame.getState().record;
+  return r ? currentFen(r) : '';
+}
