@@ -4,6 +4,7 @@ import type { Chess, Move } from 'chess.js';
 import type { ConceptId, Motif, PieceSymbol, PositionFacts, Square, StampKind } from './types';
 import { PIECE_NAME, PIECE_VALUE } from './types';
 import { captureGain, capturesOnto, guards as guardsOf, threatsIn } from './exchange';
+import { openingAfterMove } from './openings';
 import { tryMoveFacts } from './purpose';
 import { findMove, flipTurn, opposite, parseUci, rankIndex, tryLoad, uciOf } from './rules';
 import type { Mark } from '../coach/types';
@@ -399,6 +400,20 @@ export function classifyMoveConcept(fenBefore: string, uci: string, opts: Classi
       79,
       'chase-queen',
     );
+  }
+
+  // 8b. Named chess opening (first 10 moves, e.g. Italian Game, Ruy Lopez, Queen's Gambit, King's Pawn Opening)
+  const opening = openingAfterMove(fenBefore, uci);
+  if (opening) {
+    const stamp: StampKind | undefined = mf.purposes.includes('developed')
+      ? 'develop'
+      : mf.purposes.includes('took-centre') || (m.piece === 'p' && CENTRE.has(m.to))
+        ? 'center'
+        : undefined;
+    const grownupCore = opening.grownupIdea
+      ? `${m.san} plays the ${opening.name} (${opening.eco}). ${opening.grownupIdea}`
+      : `${m.san} plays the ${opening.name} (${opening.eco}).`;
+    return make('develop', opening.family, opening.family.toLowerCase(), opening.kidLine, grownupCore, [arrow], 74, stamp);
   }
 
   // 9. Develop a minor piece

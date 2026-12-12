@@ -1904,7 +1904,7 @@
   pointer-events: none;
 }
 
-.rail-root.landscape.covered :is(.opponent-row, .quiet, .coach-card, .ask-wrap, .prompt, .ask-slot, .badge-wrap, .shelf-slot),
+.rail-root.landscape.covered :is(.opponent-row, .quiet, .rail-stack, .coach-card, .ask-wrap, .prompt, .ask-slot, .badge-wrap, .shelf-slot),
 .rail-root.portrait.covered :is(.coach-card, .ask-wrap, .prompt, .ask-slot, .captured.row[data-testid='captured-player']) {
   opacity: 0;
   pointer-events: none;
@@ -2114,4 +2114,374 @@
     0 2px 4px rgba(74, 47, 30, 0.18),
     inset 0 1px 0 rgba(255, 250, 234, 0.85),
     inset 0 -1.5px 0 rgba(160, 112, 34, 0.32);
+}
+
+
+/* ---------- always-visible color-coded coaching dock & flex rail stack ---------- */
+
+.rail-stack {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.stack-temp,
+.stack-grownup {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack-grownup {
+  max-height: 156px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.coach-card.landscape.flow {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 164px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.coach-card.landscape.flow .coach-card-owl {
+  flex: none;
+}
+
+.coach-card-flow-body {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coach-idle-hint {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--ink-soft, #6b5644);
+  text-wrap: pretty;
+}
+
+.coach-card.portrait.dock-layout {
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.coach-card.portrait.dock-layout .coach-card-owl {
+  position: relative;
+  flex: none;
+}
+
+.coach-card-portrait-col {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 10px 14px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coach-card-portrait-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coach-card-portrait-top .coach-line.kid.portrait {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.portrait-chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.portrait-chip-row .concept-wrap {
+  margin-bottom: 0;
+}
+
+.portrait-followup {
+  appearance: none;
+  border: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #33241a);
+  background: linear-gradient(180deg, #f6e7c9 0%, #e5c899 100%);
+  box-shadow:
+    0 2px 5px rgba(74, 47, 30, 0.18),
+    inset 0 1px 0 rgba(255, 250, 236, 0.85),
+    inset 0 -1.5px 0 rgba(160, 122, 74, 0.35);
+}
+
+.coach-card-portrait-foot {
+  flex: none;
+}
+
+.portrait-kings {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+/* ---------- CoachingDock: color-coded buttons + inline chat ---------- */
+
+.dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dock-grid.landscape {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dock-grid.portrait {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.dock-grid.portrait.four {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dock-btn {
+  border: 0;
+  border-radius: 16px;
+  padding: 6px 10px;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--cream, #fbf6ea);
+  text-shadow: 0 1px 0 rgba(20, 28, 22, 0.3);
+}
+
+.dock-grid.landscape .dock-btn.hero {
+  grid-column: 1 / -1;
+  min-height: 60px;
+  border-radius: 18px;
+  padding: 6px 16px;
+  gap: 9px;
+}
+
+.dock-grid.landscape .dock-btn:not(.hero) {
+  min-height: 60px;
+  padding: 6px 8px;
+  gap: 5px;
+}
+
+.dock-grid.portrait .dock-btn {
+  flex: 1 1 0;
+  min-height: 60px;
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+.dock-grid.portrait .dock-btn.hero {
+  flex: 1.35 1 0;
+}
+
+.dock-grid.portrait.four .dock-btn {
+  min-height: 44px;
+  padding: 4px 8px;
+}
+
+.dock.compact .dock-btn {
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 4px;
+  min-height: 52px;
+}
+
+.dock-label {
+  position: relative;
+  font-size: 13.5px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.dock-btn.hero .dock-label {
+  font-size: 17px;
+  line-height: 20px;
+}
+
+.dock.compact .dock-label {
+  font-size: 12px;
+  line-height: 14px;
+}
+
+/* Primary hero: Forest Green ("What do I do now?" / "Best move?") */
+.dock-btn.tone-primary {
+  background: linear-gradient(180deg, #619a6d 0%, #4e845a 45%, #3f6f4b 100%);
+  --lift: 0 6px 14px rgba(34, 68, 42, 0.32), 0 1.5px 2.5px rgba(20, 44, 26, 0.24);
+  --lift-pressed: 0 3px 6px rgba(34, 68, 42, 0.26), 0 1px 1px rgba(20, 44, 26, 0.2);
+  --face: inset 0 1.5px 0 rgba(215, 244, 215, 0.42), inset 0 -3px 0 rgba(22, 48, 28, 0.34);
+  box-shadow: var(--lift), var(--face);
+}
+
+/* Secondary: Warm Terracotta / Amber ("Explain Black's move") */
+.dock-btn.tone-explain {
+  background: linear-gradient(180deg, #d78149 0%, #c36b35 50%, #aa5726 100%);
+  --lift: 0 5px 11px rgba(102, 46, 18, 0.28), 0 1.5px 2px rgba(64, 28, 10, 0.2);
+  --lift-pressed: 0 2px 5px rgba(102, 46, 18, 0.22), 0 1px 1px rgba(64, 28, 10, 0.18);
+  --face: inset 0 1.5px 0 rgba(255, 228, 200, 0.42), inset 0 -3px 0 rgba(92, 36, 12, 0.32);
+  box-shadow: var(--lift), var(--face);
+}
+
+/* Tertiary: Calm Slate Blue ("Is my piece safe?" / "Any threats?") */
+.dock-btn.tone-safe {
+  background: linear-gradient(180deg, #5d869c 0%, #4b7389 50%, #3d6075 100%);
+  --lift: 0 5px 11px rgba(28, 52, 68, 0.28), 0 1.5px 2px rgba(18, 36, 48, 0.2);
+  --lift-pressed: 0 2px 5px rgba(28, 52, 68, 0.22), 0 1px 1px rgba(18, 36, 48, 0.18);
+  --face: inset 0 1.5px 0 rgba(212, 236, 248, 0.38), inset 0 -3px 0 rgba(22, 42, 56, 0.34);
+  box-shadow: var(--lift), var(--face);
+}
+
+/* Fourth Grown-Up action: Warm Plum ("Explain position") */
+.dock-btn.tone-position {
+  background: linear-gradient(180deg, #7a6a94 0%, #665680 50%, #54456c 100%);
+  --lift: 0 5px 11px rgba(46, 34, 66, 0.28), 0 1.5px 2px rgba(30, 22, 46, 0.2);
+  --lift-pressed: 0 2px 5px rgba(46, 34, 66, 0.22), 0 1px 1px rgba(30, 22, 46, 0.18);
+  --face: inset 0 1.5px 0 rgba(232, 222, 248, 0.36), inset 0 -3px 0 rgba(36, 24, 54, 0.34);
+  box-shadow: var(--lift), var(--face);
+}
+
+.dock-btn[data-pressed] {
+  box-shadow: var(--lift-pressed), var(--face);
+}
+
+.dock-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 20px;
+  font: 15px/1.2 var(--font-body);
+  color: var(--ink, #33241a);
+  background: #fbf7ee;
+  box-shadow:
+    inset 0 1.5px 3px rgba(74, 47, 30, 0.2),
+    inset 0 0 0 1px rgba(150, 112, 64, 0.24),
+    0 1px 0 rgba(255, 252, 244, 0.8);
+  -webkit-user-select: text;
+  user-select: text;
+  outline: none;
+}
+
+.dock-input:focus {
+  box-shadow:
+    inset 0 1.5px 3px rgba(74, 47, 30, 0.2),
+    inset 0 0 0 1.5px rgba(79, 130, 96, 0.65),
+    0 1px 0 rgba(255, 252, 244, 0.8);
+}
+
+.dock-input::placeholder {
+  color: var(--ink-soft, #6b5644);
+  opacity: 0.72;
+}
+
+.dock-send,
+.dock-mic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #6e4a32, #53351f);
+  box-shadow:
+    0 3px 7px rgba(74, 47, 30, 0.26),
+    inset 0 1.5px 0 rgba(255, 225, 185, 0.3),
+    inset 0 -2px 0 rgba(20, 10, 4, 0.35);
+}
+
+.dock-mic.listening {
+  background: linear-gradient(180deg, #619a6d, #3f6f4b);
+}
+
+.prompt-flow {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  flex: none;
+  display: flex;
+  gap: 10px;
+}
+
+.prompt-flow.stack {
+  flex-direction: column;
+}
+
+.prompt-flow.row {
+  flex-direction: row;
+}
+
+.prompt-flow .wood-pill {
+  position: relative;
+  left: auto;
+  top: auto;
+  height: 54px;
+  font-size: 18px;
+}
+
+.prompt-flow.row .wood-pill {
+  flex: 1 1 0;
+  height: 52px;
+  padding: 0 14px;
+  font-size: 16px;
 }

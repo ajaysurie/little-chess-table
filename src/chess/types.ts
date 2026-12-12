@@ -133,6 +133,8 @@ export interface MoveFacts {
   details: PurposeDetail[];
   /** set by the opponent when it left a piece open on purpose */
   gift: boolean;
+  /** named chess opening entered by this move, if any */
+  opening?: { eco: string; name: string; family: string; kidLine: string; grownupIdea?: string };
 }
 
 export type MotifKind =

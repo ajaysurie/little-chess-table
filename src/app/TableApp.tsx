@@ -136,6 +136,19 @@ export function TableApp() {
       onHoldEnd: voice.holdEnd,
       onStop: () => useCoach.getState().stop(),
     },
+    dock:
+      inGame && g.machine !== 'setup'
+        ? {
+            tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opponentSide, opponentIsOllie: false, opponentHasMoved }),
+            thinking: coach.phase === 'thinking',
+            listening: coach.phase === 'listening',
+            micReady: coach.mic === 'ready',
+            onTile: (id) => useCoach.getState().tile(id as Tile),
+            onAsk: (text) => useCoach.getState().ask(text),
+            onHoldStart: voice.holdStart,
+            onHoldEnd: voice.holdEnd,
+          }
+        : null,
     prompt,
     shelf: {
       inPractice: !!practice,

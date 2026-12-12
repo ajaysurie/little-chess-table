@@ -6,6 +6,8 @@ import { initCoach, unlockSpeech, useCoach } from '../coach/coachStore';
 import type { LlmSettings } from '../coach/llm/types';
 import type { SpeakerMode } from '../coach/voice/speak';
 import { enginesReady, startEngines, enginesIfStarted } from '../engine/appEngines';
+import { setOpeningTable } from '../chess/openings';
+import type { OpeningTable } from '../chess/openings';
 import { boardFen, flushSaved, useGame } from '../game/gameStore';
 import { currentFen } from '../game/history';
 import { installTestHooks } from '../test/hooks';
@@ -95,12 +97,15 @@ export function boot(): void {
   if (fen) useGame.getState().loadFen(fen);
   else useGame.getState().restore();
 
-  // engines after the first paint (9.6)
+  // engines and opening book after the first paint
   requestAnimationFrame(() =>
     setTimeout(() => {
       startEngines();
       void enginesReady.then(() => useGame.setState({ engineReady: true }));
       loadVoices();
+      void import('../data/openings.json')
+        .then((m) => setOpeningTable((m.default ?? m) as unknown as OpeningTable))
+        .catch(() => undefined);
     }, 0),
   );
   void useCoach;

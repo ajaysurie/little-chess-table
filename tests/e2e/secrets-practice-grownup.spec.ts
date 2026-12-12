@@ -22,7 +22,7 @@ test('E17 en passant: the badge, the demo leaves the game untouched, then the re
     .poll(
       () =>
         page.evaluate(() => {
-          const raw = localStorage.getItem('sct.v1');
+          const raw = localStorage.getItem('lct.v1');
           return raw ? Boolean(JSON.parse(raw).secrets?.enPassant) : false;
         }),
       { timeout: 5_000 },

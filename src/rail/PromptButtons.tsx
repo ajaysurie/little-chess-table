@@ -50,12 +50,14 @@ export function playAgainPrompt(onPress: () => void, celebrate = false, onBestMo
 }
 
 export interface PromptButtonsProps {
-  rect: Rect;
+  rect?: Rect;
   arrangement: 'stack' | 'row';
   main: PromptAction;
   second?: PromptAction | null;
   /** a gentle brass glint around the main button once (after a win) */
   celebrate?: boolean;
+  /** renders inside a flex column/row instead of absolute positioning */
+  inFlow?: boolean;
   exiting?: boolean;
 }
 
@@ -64,20 +66,37 @@ const SECOND_H = 64;
 const STACK_GAP = 14;
 const ROW_GAP = 14;
 
-export function PromptButtons({ rect, arrangement, main, second, celebrate, exiting }: PromptButtonsProps) {
+export function PromptButtons({ rect, arrangement, main, second, celebrate, inFlow, exiting }: PromptButtonsProps) {
+  if (inFlow) {
+    return (
+      <div className={`prompt prompt-flow ${arrangement}${exiting ? ' exiting' : ''}`}>
+        <Pressable className="wood-pill sage prompt-main" kid testId={main.testId} onPress={main.onPress}>
+          <span className="pill-grain" aria-hidden="true" />
+          <span className="pill-label">{main.label}</span>
+        </Pressable>
+        {second && (
+          <Pressable className="wood-pill maple prompt-second" kid testId={second.testId} onPress={second.onPress}>
+            <span className="pill-grain" aria-hidden="true" />
+            <span className="pill-label">{second.label}</span>
+          </Pressable>
+        )}
+      </div>
+    );
+  }
+  const box = rect ?? { x: 0, y: 0, width: 268, height: 154 };
   const row = arrangement === 'row';
-  const mainH = row ? Math.min(MAIN_H, rect.height) : MAIN_H;
-  const secondH = row ? Math.min(SECOND_H, rect.height) : SECOND_H;
-  const mainW = row && second ? Math.round((rect.width - ROW_GAP) * 0.54) : rect.width;
-  const secondW = row ? rect.width - mainW - ROW_GAP : rect.width;
+  const mainH = row ? Math.min(MAIN_H, box.height) : MAIN_H;
+  const secondH = row ? Math.min(SECOND_H, box.height) : SECOND_H;
+  const mainW = row && second ? Math.round((box.width - ROW_GAP) * 0.54) : box.width;
+  const secondW = row ? box.width - mainW - ROW_GAP : box.width;
   const mainStyle: CSSProperties = row
-    ? { left: 0, top: (rect.height - mainH) / 2, width: mainW, height: mainH }
+    ? { left: 0, top: (box.height - mainH) / 2, width: mainW, height: mainH }
     : { left: 0, top: 0, width: mainW, height: mainH };
   const secondStyle: CSSProperties = row
-    ? { left: mainW + ROW_GAP, top: (rect.height - secondH) / 2, width: secondW, height: secondH, animationDelay: '40ms' }
+    ? { left: mainW + ROW_GAP, top: (box.height - secondH) / 2, width: secondW, height: secondH, animationDelay: '40ms' }
     : { left: 0, top: MAIN_H + STACK_GAP, width: secondW, height: secondH, animationDelay: '40ms' };
   return (
-    <div className={`prompt ${arrangement}${exiting ? ' exiting' : ''}`} style={rectStyle(rect)}>
+    <div className={`prompt ${arrangement}${exiting ? ' exiting' : ''}`} style={rectStyle(box)}>
       <Pressable className="wood-pill sage prompt-main" kid testId={main.testId} style={mainStyle} onPress={main.onPress}>
         <span className="pill-grain" aria-hidden="true" />
         <span className="pill-label">{main.label}</span>

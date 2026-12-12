@@ -6,6 +6,7 @@ import type { Color, MoveFacts, Purpose, PurposeDetail, Square, Threat } from '.
 import { PIECE_VALUE } from './types';
 import { captureGain, capturesOnto, inDanger, threatsIn } from './exchange';
 import { capturedSquare, playedMotifs, uncoveredLines } from './motifs';
+import { openingAfterMove } from './openings';
 import { fileIndex, flipTurn, kingSquare, opposite, parseUci, rankIndex, squareAt, tryLoad, uciOf } from './rules';
 
 const CENTRE: ReadonlySet<Square> = new Set(['d4', 'e4', 'd5', 'e5']);
@@ -382,6 +383,8 @@ export function tryMoveFacts(fenBefore: string, uci: string, opts: MoveFactsOpti
     details,
     gift: !!opts.gift,
   };
+  const namedOpening = openingAfterMove(fenBefore, uciOf(m));
+  if (namedOpening) facts.opening = namedOpening;
   if (m.captured) facts.captured = m.captured;
   if (m.promotion) facts.promotion = m.promotion;
   return facts;

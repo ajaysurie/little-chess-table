@@ -161,15 +161,15 @@ export function tilesFor(mode: Mode, ctx: TileContext): TileSpec[] {
   if (mode === 'grownup') {
     return [
       { id: 'best', label: 'Best move?', icon: 'bulb', disabled: false },
-      { id: 'threat', label: 'What is the threat?', icon: 'target', disabled: false },
-      { id: 'why', label: 'Why that move?', icon: 'path', disabled: noWhy },
-      { id: 'position', label: 'Explain the position', icon: 'look', disabled: false },
+      { id: 'why', label: 'Explain move', icon: 'path', disabled: noWhy },
+      { id: 'threat', label: 'Any threats?', icon: 'target', disabled: false },
+      { id: 'position', label: 'Explain position', icon: 'look', disabled: false },
     ];
   }
   const who = ctx.opponentShortName || 'Black';
   return [
     { id: 'hint', label: 'What do I do now?', icon: 'bulb', disabled: false },
-    { id: 'why', label: `Why did ${who} go there?`, icon: 'path', disabled: noWhy },
+    { id: 'why', label: `Explain ${who}'s move`, icon: 'path', disabled: noWhy },
     { id: 'safe', label: ctx.piece ? `Is my ${PIECE_WORD[ctx.piece]} safe?` : 'Is my piece safe?', icon: 'shield-tick', disabled: false },
   ];
 }

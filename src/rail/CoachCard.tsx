@@ -58,6 +58,10 @@ export interface CoachCardProps {
   maxHeight?: number;
   /** landscape: the card's target height whenever it changes, so the quiet zone can end above it */
   onHeight?(height: number): void;
+  /** renders cleanly inside a flex container (landscape rail stack) without overlapping absolute geometry */
+  inFlow?: boolean;
+  /** portrait: footer controls rendered cleanly at the bottom of the card's right column */
+  portraitFooter?: ReactNode;
   /** portrait: the quiet zone's content, under the line in the card body */
   children?: ReactNode;
   /** portrait: the body's rect when the rail moves it (it may take the captured row); default cardLine */
@@ -68,6 +72,7 @@ export interface CoachCardProps {
 export const QUIET_TOP_GAP = 14;
 
 export function CoachCard(props: CoachCardProps) {
+  if (props.inFlow && props.layout.mode === 'landscape') return <FlowLandscapeCard {...props} />;
   return props.layout.mode === 'landscape' ? <LandscapeCard {...props} /> : <PortraitCard {...props} />;
 }
 
@@ -127,6 +132,51 @@ function ConceptBadge({ concept, mode }: { concept: ConceptChip; mode: Mode }) {
           {concept.detail}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Landscape card inside a flex rail stack: automatically fills spare height and never overlaps dock or overlays. */
+function FlowLandscapeCard({
+  layout,
+  mode,
+  line,
+  concept,
+  lineKey,
+  activeSentence,
+  voiceOn = false,
+  onToggleVoice,
+  followUp,
+  sidePicker,
+  owl,
+}: CoachCardProps) {
+  const railW = layout.rail.width;
+  const hasBody = !!line || !!concept || !!followUp || !!sidePicker;
+  const owlH = hasBody ? 128 : 168;
+  return (
+    <div className="coach-card landscape flow" data-testid="coach-card" data-mode={mode}>
+      <div className="coach-card-owl" style={{ height: owlH }}>
+        <OwlWindow width={railW} height={owlH} baseHeight={188} {...owl} />
+        {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
+      </div>
+      <div className="coach-card-flow-body">
+        {concept && <ConceptBadge concept={concept} mode={mode} />}
+        {line ? (
+          <p key={lineKey ?? line} className={lineClass(mode, false, false)} data-testid="coach-line">
+            <LineText text={line} active={activeSentence} />
+          </p>
+        ) : (
+          !sidePicker && (
+            <p className="coach-idle-hint">Tap a button below or ask me anything about the board.</p>
+          )
+        )}
+        {followUp && <FollowUpButton mode={mode} followUp={followUp} />}
+        {sidePicker && (
+          <div className="card-kings">
+            <SidePicker onPick={(side) => sidePicker.onPick(side)} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -232,11 +282,49 @@ function PortraitCard({
   activeSentence,
   voiceOn = false,
   onToggleVoice,
+  followUp,
   owl,
   children,
   portraitBody,
+  portraitFooter,
 }: CoachCardProps) {
   const card = layout.regions.card;
+  const owlW = layout.viewport.width < 520 ? Math.min(112, Math.round(card.width * 0.28)) : Math.min(184, layout.regions.cardOwl.width);
+  if (portraitFooter) {
+    return (
+      <div className="coach-card portrait dock-layout" data-testid="coach-card" data-mode={mode} style={rectStyle(card)}>
+        <div className="coach-card-owl" style={{ width: owlW, height: card.height }}>
+          <OwlWindow width={owlW} height={card.height} {...owl} />
+          {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
+        </div>
+        <div className="coach-card-portrait-col">
+          <div className="coach-card-portrait-top">
+            {(concept || followUp) && (
+              <div className="portrait-chip-row">
+                {concept && <ConceptBadge concept={concept} mode={mode} />}
+                {followUp && (
+                  <Pressable className="portrait-followup" kid={mode === 'kid'} testId="follow-up" onPress={followUp.onPress}>
+                    {followUp.label}
+                  </Pressable>
+                )}
+              </div>
+            )}
+            {line ? (
+              <p key={lineKey ?? line} className={lineClass(mode, true, false)} data-testid="coach-line">
+                <LineText text={line} active={activeSentence} />
+              </p>
+            ) : (
+              !concept && !children && (
+                <p className="coach-idle-hint">Tap a button below or ask me anything about the board.</p>
+              )
+            )}
+            {children && <div className="card-quiet">{children}</div>}
+          </div>
+          <div className="coach-card-portrait-foot">{portraitFooter}</div>
+        </div>
+      </div>
+    );
+  }
   const owlRect = layout.regions.cardOwl;
   const body = portraitBody ?? layout.regions.cardLine;
   const presence = usePresence(!!line || !!concept, 160);

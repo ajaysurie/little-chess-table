@@ -100,7 +100,7 @@ describe('question tiles (DESIGN.md 7.2)', () => {
   it('asks the three Kid questions, naming White or Black', () => {
     const tiles = tilesFor('kid', ctx);
     expect(tiles.map((t) => t.id)).toEqual(['hint', 'why', 'safe']);
-    expect(tiles.map((t) => t.label)).toEqual(['What do I do now?', 'Why did Black go there?', 'Is my piece safe?']);
+    expect(tiles.map((t) => t.label)).toEqual(['What do I do now?', "Explain Black's move", 'Is my piece safe?']);
     expect(tiles.every((t) => !t.disabled)).toBe(true);
   });
 
@@ -114,11 +114,11 @@ describe('question tiles (DESIGN.md 7.2)', () => {
   });
 
   it('uses White when the opponent plays White', () => {
-    expect(tilesFor('kid', { ...ctx, opponentShortName: 'White' })[1].label).toBe('Why did White go there?');
+    expect(tilesFor('kid', { ...ctx, opponentShortName: 'White' })[1].label).toBe("Explain White's move");
   });
 
   it('asks the Grown-Up questions', () => {
-    expect(tilesFor('grownup', ctx).map((t) => t.label)).toEqual(['Best move?', 'What is the threat?', 'Why that move?', 'Explain the position']);
+    expect(tilesFor('grownup', ctx).map((t) => t.label)).toEqual(['Best move?', 'Explain move', 'Any threats?', 'Explain position']);
   });
 
   it('lays tiles out as a 2-column grid in the rail, 82 tall and 12 apart', () => {

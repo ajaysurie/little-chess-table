@@ -116,6 +116,19 @@ describe('What do I do now? (1-tap concept teaching, Kid Mode)', () => {
     expect(p1.line).not.toContain('better square');
   });
 
+  it('names real chess openings when suggesting opening moves (e.g. Italian Game / Ruy Lopez)', () => {
+    const beforeItalian = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    const facts = factsFor(beforeItalian, {
+      best: { uci: 'f1c4', san: 'Bc4', scoreCp: 35, pv: ['f1c4', 'f8c5'], depth: 12 },
+      alternatives: [{ uci: 'f1b5', san: 'Bb5', scoreCp: 30 }],
+    });
+    const [p1, p2] = press(facts, 'kid', 2);
+    expect(p1.plan.concept?.chip).toBe('Italian Game');
+    expect(p1.line).toContain('Italian Game');
+    expect(p2.plan.concept?.chip).toBe('Ruy Lopez');
+    expect(p2.line).toContain('Ruy Lopez');
+  });
+
   it('works on rule facts alone when the engine is down', () => {
     const [p1] = press(factsFor(U4), 'kid', 1);
     expect(p1.plan.marks).toContainEqual({ type: 'arrow-idea', from: 'c3', to: 'e4' });

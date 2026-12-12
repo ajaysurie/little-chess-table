@@ -26,6 +26,8 @@ import type { AskButtonProps } from './AskButton';
 import { CapturedColumn } from './CapturedColumn';
 import { CoachCard, FollowUpButton, QUIET_TOP_GAP } from './CoachCard';
 import type { FollowUp, OwlMotion } from './CoachCard';
+import { CoachingDock } from './CoachingDock';
+import type { CoachingDockProps } from './CoachingDock';
 import { OpponentRow } from './OpponentRow';
 import type { OpponentStatus, PracticePegs } from './OpponentRow';
 import { PromptButtons } from './PromptButtons';
@@ -73,6 +75,8 @@ export interface RailProps {
   captured?: { byOpponent: readonly CapturedCode[]; byPlayer: readonly CapturedCode[]; onArrive?(code: CapturedCode): void } | null;
   card: CardModel;
   ask: Omit<AskButtonProps, 'rect'>;
+  /** Always-visible color-coded coaching dock (active during live games) */
+  dock?: Omit<CoachingDockProps, 'layout' | 'compact'> | null;
   /** a coach prompt in the Ask button's place: nudgePrompt, practiceEndPrompt, playAgainPrompt */
   prompt?: PromptModel | null;
   shelf: Omit<ShelfProps, 'slots' | 'labelTop' | 'inactive' | 'hidden' | 'veiled'>;
@@ -119,13 +123,53 @@ function LandscapeRail(p: RailProps) {
   const [cardH, setCardH] = useState(r.card.height);
   const fixedRef = useRef<HTMLDivElement>(null);
   const fixedH = useHeight(fixedRef);
-  // the card may grow until it would cover the quiet zone's temporary things
   const maxCard = g.bottom - quietTop - (fixedH > 0 ? fixedH + GAP : 0);
   const quietBottom = g.bottom - cardH - GAP;
   const infoRoom = quietBottom - quietTop - (fixedH > 0 ? fixedH + GAP : 0);
   const shelf = shelfSlots(r.shelf, L.board.x + L.board.width + GAP, L.viewport.width - Math.max(16, L.insets.right));
   const [glint, bumpGlint] = useGlint(p.shelf.secretsGlintKey);
-  const covers = !!p.prompt?.second;
+  const covers = !!p.prompt?.second && !p.dock;
+
+  // When the always-visible CoachingDock is enabled, use a clean flex column between opponentRow and shelf
+  // so Ollie's card, the color-coded coaching buttons, and any overlays never overlap.
+  if (p.dock !== undefined) {
+    const stackTop = r.opponentRow.y + r.opponentRow.height + 10;
+    const stackHeight = Math.max(200, r.shelf.y - 12 - stackTop);
+    const hasTemp = !!(q.picker || q.ladder || q.faceDown);
+    return (
+      <>
+        <OpponentRow rect={r.opponentRow} {...p.opponent} pickerOpen={!!q.picker} maxRight={r.knobHit.x - 8} />
+        <div className="rail-stack" style={{ left: rail.x, top: stackTop, width: rail.width, height: stackHeight }}>
+          {q.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + 4, flex: 'none' }} />}
+          {hasTemp && (
+            <div className="stack-temp">
+              <QuietItems q={{ picker: q.picker, ladder: q.ladder, faceDown: q.faceDown }} width={rail.width} arrangement="grid" />
+            </div>
+          )}
+          {q.grownup && (
+            <div className="stack-grownup">
+              <GrownupInfo info={q.grownup} exiting={false} columns={2} room={148} />
+            </div>
+          )}
+          <CoachCard layout={L} mode={p.mode} {...p.card} inFlow />
+          {p.prompt ? (
+            <PromptButtons arrangement="stack" main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
+          ) : p.dock ? (
+            <CoachingDock {...p.dock} layout="landscape" />
+          ) : null}
+        </div>
+        <Shelf {...p.shelf} slots={shelf.slots} labelTop={r.shelfLabels ? r.shelfLabels.y : null} hidden={false} secretsGlintKey={glint} />
+        <Shared
+          p={p}
+          badgeRect={{ x: rail.x, y: stackTop, width: rail.width, height: BADGE_HEIGHT }}
+          overlayRect={rail}
+          trayArrangement="grid"
+          shelfTarget={shelf.slots[2]}
+          onGlint={bumpGlint}
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -157,7 +201,52 @@ function PortraitRail(p: RailProps) {
   const [glint, bumpGlint] = useGlint(p.shelf.secretsGlintKey);
   const covers = !!p.prompt?.second;
 
-  // the card body: the line above the quiet content; never hide a real answer line
+  // the badge rises over the middle of the top strip: what it lies over steps aside until it tucks
+  const underBadge = (b: Rect) => !!q.badge && b.x < r.badge.x + r.badge.width + 8 && b.x + b.width > r.badge.x - 8;
+  const veiled = r.shelfButtons.flatMap((b, i) => (underBadge(b) ? [i] : []));
+
+  if (p.dock !== undefined) {
+    const footer = p.prompt ? (
+      <PromptButtons arrangement={p.prompt.second ? 'row' : 'stack'} main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
+    ) : p.card.sidePicker ? (
+      <div className="portrait-kings">
+        <SidePicker onPick={(side) => p.card.sidePicker?.onPick(side)} size={62} gap={28} />
+      </div>
+    ) : p.dock ? (
+      <CoachingDock {...p.dock} layout="portrait" compact={L.compact} />
+    ) : null;
+
+    const hasTemp = !!(q.picker || q.ladder || q.faceDown);
+    return (
+      <>
+        <OpponentRow
+          rect={r.opponentRow}
+          {...p.opponent}
+          pickerOpen={!!q.picker}
+          maxRight={(q.badge ? Math.min(r.shelf.x, r.badge.x) : r.shelf.x) - GAP}
+        />
+        <Shelf {...p.shelf} slots={r.shelfButtons} labelTop={null} inactive={covers} veiled={veiled} secretsGlintKey={glint} />
+        <CoachCard layout={L} mode={p.mode} {...p.card} sidePicker={null} portraitFooter={footer}>
+          {hasTemp ? (
+            <QuietItems q={{ picker: q.picker, ladder: q.ladder, faceDown: q.faceDown }} width={r.cardLine.width} arrangement="row" room={76} showField={false} />
+          ) : q.grownup && !p.card.line ? (
+            <GrownupInfo info={q.grownup} exiting={false} columns={3} room={84} compact />
+          ) : null}
+        </CoachCard>
+        <Shared
+          p={p}
+          badgeRect={r.badge}
+          overlayRect={r.card}
+          trayArrangement="row"
+          shelfTarget={r.shelfButtons[2]}
+          onGlint={bumpGlint}
+          hidePlayerRow
+        />
+      </>
+    );
+  }
+
+  // Fallback legacy portrait layout for dev harness when dock is undefined
   const capturedRowH = r.cardLine.y - (r.card.y + 10);
   const need = portraitContent(q);
   const keepLine = !q.tiles && (!!p.card.line || !!p.card.concept);
@@ -165,10 +254,6 @@ function PortraitRail(p: RailProps) {
   const body = plan.useCapturedRow || keepLine ? { ...r.cardLine, y: r.card.y + 10, height: r.cardLine.height + capturedRowH } : r.cardLine;
   const line = plan.hideLine ? null : p.card.line;
   const room = body.height - 4 - (line ? LINE_PORTRAIT : 0);
-
-  // the badge rises over the middle of the top strip: what it lies over steps aside until it tucks
-  const underBadge = (b: Rect) => !!q.badge && b.x < r.badge.x + r.badge.width + 8 && b.x + b.width > r.badge.x - 8;
-  const veiled = r.shelfButtons.flatMap((b, i) => (underBadge(b) ? [i] : []));
 
   return (
     <>

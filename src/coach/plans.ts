@@ -592,6 +592,26 @@ function whyPlan(ctx: PlanContext): CoachPlan {
     default:
       break;
   }
+  // If the opponent's move enters a named chess opening (and wasn't a tactic, check, capture, or early queen),
+  // name the real opening clearly!
+  const openingEligible =
+    mv.opening &&
+    (said === 'developed' || said === 'took-centre' || said === 'controls-centre' || said === 'improved-piece' || said === 'prepares-castling');
+  if (openingEligible && mv.opening) {
+    const op = mv.opening;
+    const grownupDetail = op.grownupIdea
+      ? `${mv.san} enters the ${op.name} (${op.eco}). ${op.grownupIdea}`
+      : `${mv.san} enters the ${op.name} (${op.eco}).`;
+    const kidText = `${oppName} played the ${op.family}! Fight for the center and develop your pieces.`;
+    return {
+      marks: [link('arrow-idea', mv.from, mv.to)],
+      lineId: opponentLineId(`why.${said}`, level),
+      slots,
+      directText: ctx.mode === 'grownup' ? grownupDetail : kidText,
+      concept: { chip: op.family, term: op.family.toLowerCase(), detail: grownupDetail },
+    };
+  }
+
   const concept = conceptByPurpose[said];
   const grownupDetail = renderLine(opponentLineId(`why.${said}`, level), 'grownup', slots);
   return {

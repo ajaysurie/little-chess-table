@@ -8,13 +8,13 @@ test('E1 loads clean: 32 pieces, the greeting and the side picker', async ({ app
   await app.open();
   await expect(page.getByTestId('board')).toBeVisible();
   await expect(page.locator('[data-testid^="piece-"]')).toHaveCount(32);
-  await expect(page.getByTestId('coach-line')).toContainText('Alex');
+  await expect(page.getByTestId('coach-line')).toContainText('Which pieces do you want?');
   await expect(page.getByTestId('side-w')).toBeVisible();
   await expect(page.getByTestId('side-b')).toBeVisible();
   expect(await app.audioLog()).toEqual([]);
   await app.shot('01-start');
   await app.chooseSide('w');
-  await expect(page.getByTestId('ask-coach')).toContainText('Ask Ollie');
+  await expect(page.getByTestId('tile-hint')).toContainText('What do I do now?');
 });
 
 test('E2 layout: square board inside the viewport, kid targets >= 60, no scrollbars, no overlap', async ({ app, page }) => {

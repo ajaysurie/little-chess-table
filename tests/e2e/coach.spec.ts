@@ -83,10 +83,9 @@ test('E11 Grown-Up mode: the nudge is off by default', async ({ app, page }) => 
   await expect(page.getByTestId('nudge-retry')).toHaveCount(0);
 });
 
-test('E12 Ask Ollie, What do I do now?: 1-tap suggested move, concept chip, arrow persists while picking up piece', async ({ app, page }) => {
+test('E12 What do I do now?: always visible color-coded dock, 1-tap suggested move, arrow persists while picking up piece', async ({ app, page }) => {
   await app.open();
   await app.loadFen(U6);
-  await app.tap(page.getByTestId('ask-coach'));
   await expect(page.getByTestId('tile-hint')).toBeVisible();
   await expect(page.getByTestId('tile-why')).toBeVisible();
   await expect(page.getByTestId('tile-safe')).toBeVisible();
@@ -111,7 +110,6 @@ test('E13 Is my piece safe?: danger ring, attack arrow, and the words "in danger
   await app.open();
   await app.loadFen(E13);
   await app.tapSquare('g5');
-  await app.tap(page.getByTestId('ask-coach'));
   await app.tap(page.getByTestId('tile-safe'));
   await expect(page.locator('[data-testid="mark-danger"][data-square="g5"]')).toHaveCount(1);
   await expect(arrow(page, 'd8', 'g5')).toHaveCount(1);
@@ -124,7 +122,6 @@ test('safety answer with guard lines: an attacked but protected knight', async (
   await app.open();
   await app.loadFen(GUARDED);
   await app.tapSquare('f3');
-  await app.tap(page.getByTestId('ask-coach'));
   await app.tap(page.getByTestId('tile-safe'));
   await expect(arrow(page, 'g4', 'f3')).toHaveCount(1);
   await expect(page.locator('[data-testid="mark-guard"]').first()).toBeVisible();
@@ -135,7 +132,6 @@ test('safety answer with guard lines: an attacked but protected knight', async (
 test('E14 Free piece spotted right away via What do I do now?', async ({ app, page }) => {
   await app.open();
   await app.loadFen(U4);
-  await app.tap(page.getByTestId('ask-coach'));
   await app.tap(page.getByTestId('tile-hint'));
   await expect(page.getByTestId('coach-line')).toBeVisible();
   await expect(page.locator('[data-testid="mark-target"][data-square="e4"]')).toHaveCount(1);
@@ -155,9 +151,9 @@ test('E15 voice toggle (off by default, turning on speaks answers)', async ({ ap
   await expect.poll(async () => (await app.spoken()).length).toBe(before + 1);
 });
 
-test('E16 no voice: holding Ask Ollie opens the tiles, nothing in the console', async ({ app, page }) => {
+test('E16 no voice: coaching dock is ready with no console errors', async ({ app, page }) => {
   await app.open({ voice: 'none' });
   await app.loadFen(U4);
-  await app.hold(page.getByTestId('ask-coach'), 500);
   await expect(page.getByTestId('tile-hint')).toBeVisible();
+  await expect(page.getByTestId('ask-text')).toBeVisible();
 });
