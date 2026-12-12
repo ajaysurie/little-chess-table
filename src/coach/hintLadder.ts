@@ -6,6 +6,7 @@ import { classifyMoveConcept, suggestIdeas } from '../chess/concepts';
 import type { MoveConcept } from '../chess/concepts';
 import { fenKey, tryLoad } from '../chess/rules';
 import type { PositionFacts, Square } from '../chess/types';
+import { sequenceDemo } from './demos';
 import { finishPlan, noLinePlan } from './plans';
 import type { CoachPlan, Mark, Mode } from './types';
 
@@ -76,7 +77,7 @@ function buildIdeas(facts: PositionFacts, mode: Mode, ctx: HintContext): MoveCon
   return suggestIdeas(facts, mode);
 }
 
-function planForIdea(ideas: readonly MoveConcept[], index: number, mode: Mode): CoachPlan {
+function planForIdea(ideas: readonly MoveConcept[], index: number, mode: Mode, facts: PositionFacts): CoachPlan {
   const chosen = ideas[index];
   const alt = ideas.length > 1 ? ideas[(index + 1) % ideas.length] : null;
   const marks: Mark[] = [...chosen.marks];
@@ -84,6 +85,8 @@ function planForIdea(ideas: readonly MoveConcept[], index: number, mode: Mode): 
     marks.push({ type: 'arrow-idea', from: alt.move.from, to: alt.move.to, faint: true });
   }
   const text = mode === 'grownup' ? chosen.grownupLine : chosen.kidLine;
+  const seq = chosen.pv && chosen.pv.length > 0 ? chosen.pv : [chosen.move.uci];
+  const demo = sequenceDemo(facts.fen, seq, facts.player, 3) ?? undefined;
   return {
     marks,
     lineId: `concept.${chosen.id}`,
@@ -91,6 +94,7 @@ function planForIdea(ideas: readonly MoveConcept[], index: number, mode: Mode): 
     directText: text,
     concept: { chip: chosen.chip, term: chosen.term, detail: chosen.grownupLine },
     ...(alt ? { followUp: 'another-idea' as const } : {}),
+    ...(demo ? { demo } : {}),
   };
 }
 
@@ -128,7 +132,7 @@ export function nextHint(
       ...(ctx.secret ? { secret: ctx.secret } : {}),
       step: 3,
     };
-    return { plan: finishPlan(planForIdea(ideas, 0, mode), facts), state: nextState };
+    return { plan: finishPlan(planForIdea(ideas, 0, mode, facts), facts), state: nextState };
   }
 
   const nextIndex = state.ideas.length > 1 ? (state.index + 1) % state.ideas.length : 0;
@@ -141,5 +145,5 @@ export function nextHint(
     focus: chosen.move.from,
     step: 3,
   };
-  return { plan: finishPlan(planForIdea(state.ideas, nextIndex, mode), facts), state: nextState };
+  return { plan: finishPlan(planForIdea(state.ideas, nextIndex, mode, facts), facts), state: nextState };
 }

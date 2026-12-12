@@ -12,7 +12,7 @@ import type { SpringHandle } from '../board/spring';
 import type { Layout, Rect } from '../layout/computeLayout';
 import { rectStyle } from '../layout/computeLayout';
 import { useHeight, useLastValue, usePresence } from '../ui/hooks';
-import { SpeakerOffIcon, SpeakerOnIcon } from '../ui/icons';
+import { PlayIcon, SpeakerOffIcon, SpeakerOnIcon } from '../ui/icons';
 import { Pressable } from '../ui/Pressable';
 import { OwlWindow } from './OwlWindow';
 import { cardSize, sentencesOf } from './railLogic';
@@ -51,6 +51,8 @@ export interface CoachCardProps {
   onToggleVoice?(): void;
   /** landscape: a small button under the line. Portrait: the rail puts it beside the Ask button */
   followUp?: FollowUp | null;
+  /** "Watch" button to animate the 1-3 move sequence right over the board */
+  onWatch?: (() => void) | null;
   /** game start, landscape: the two kings under the line. Portrait: the rail puts them in the Ask slot */
   sidePicker?: { onPick(side: Color): void } | null;
   owl: OwlMotion;
@@ -149,12 +151,13 @@ function FlowLandscapeCard({
   voiceOn = false,
   onToggleVoice,
   followUp,
+  onWatch,
   sidePicker,
   owl,
   tight = false,
 }: CoachCardProps) {
   const railW = layout.rail.width;
-  const hasBody = !!line || !!concept || !!followUp || !!sidePicker;
+  const hasBody = !!line || !!concept || !!followUp || !!onWatch || !!sidePicker;
   const owlH = hasBody ? (tight ? 84 : 104) : tight ? 118 : 156;
   return (
     <div className={`coach-card landscape flow${tight ? ' tight' : ''}`} data-testid="coach-card" data-mode={mode}>
@@ -163,13 +166,23 @@ function FlowLandscapeCard({
         {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
       </div>
       <div className="coach-card-flow-body">
-        {(concept || followUp) && (
+        {(concept || followUp || onWatch) && (
           <div className="portrait-chip-row">
             {concept && <ConceptBadge concept={concept} mode={mode} />}
-            {followUp && (
-              <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
-                {followUp.label}
-              </Pressable>
+            {(onWatch || followUp) && (
+              <div className="chip-actions">
+                {onWatch && (
+                  <Pressable className="watch-pill" testId="watch-why" aria-label="Watch the moves on the board" onPress={onWatch}>
+                    <PlayIcon size={12} stroke={2.4} />
+                    <span>Watch</span>
+                  </Pressable>
+                )}
+                {followUp && (
+                  <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
+                    {followUp.label}
+                  </Pressable>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -294,6 +307,7 @@ function PortraitCard({
   voiceOn = false,
   onToggleVoice,
   followUp,
+  onWatch,
   owl,
   children,
   portraitBody,
@@ -310,13 +324,23 @@ function PortraitCard({
         </div>
         <div className="coach-card-portrait-col">
           <div className="coach-card-portrait-top">
-            {(concept || followUp) && (
+            {(concept || followUp || onWatch) && (
               <div className="portrait-chip-row">
                 {concept && <ConceptBadge concept={concept} mode={mode} />}
-                {followUp && (
-                  <Pressable className="portrait-followup" kid={mode === 'kid'} testId="follow-up" onPress={followUp.onPress}>
-                    {followUp.label}
-                  </Pressable>
+                {(onWatch || followUp) && (
+                  <div className="chip-actions">
+                    {onWatch && (
+                      <Pressable className="watch-pill" testId="watch-why" aria-label="Watch the moves on the board" onPress={onWatch}>
+                        <PlayIcon size={12} stroke={2.4} />
+                        <span>Watch</span>
+                      </Pressable>
+                    )}
+                    {followUp && (
+                      <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
+                        {followUp.label}
+                      </Pressable>
+                    )}
+                  </div>
                 )}
               </div>
             )}

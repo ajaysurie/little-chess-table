@@ -56,7 +56,12 @@ export function boot(): void {
         const st = useGame.getState();
         if (st.machine === 'setup') st.restore();
       },
-      startDemo: (script) => useGame.setState((st) => ({ demo: script, beforeDemo: st.machine, machine: 'demo' })),
+      startDemo: (script) =>
+        useGame.setState((st) => ({
+          demo: script,
+          beforeDemo: st.machine === 'demo' ? st.beforeDemo : st.machine,
+          machine: 'demo',
+        })),
     },
   });
   const nameParam = params.get('name')?.trim();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { load } from '../../src/chess/rules';
 import type { SecretKind } from '../../src/chess/types';
-import { demoScript, explainDemo } from '../../src/coach/demos';
+import { demoScript, explainDemo, sequenceDemo, threatDemo } from '../../src/coach/demos';
 import type { DemoScript } from '../../src/coach/demos';
 import { checkLine } from '../../src/coach/language';
 import { renderLine } from '../../src/coach/lines';
@@ -179,5 +179,34 @@ describe('EXPLAIN demos', () => {
     expect(explainDemo('check', START, 'w')).toBeNull();
     expect(explainDemo('checkmate', START, 'w')).toBeNull();
     expect(explainDemo('stalemate', START, 'w')).toBeNull();
+  });
+});
+
+describe('Watch why playback: sequenceDemo and threatDemo', () => {
+  it('sequenceDemo animates up to 3 plies with step badges and castling rook glide', () => {
+    const d = sequenceDemo(U6, ['e1g1', 'g8f6', 'd2d3'], 'w');
+    expect(d).not.toBeNull();
+    // initial focus + 3 move steps + final fade
+    expect(d!.steps).toHaveLength(5);
+    expect(d!.steps[1].marks).toContainEqual({ type: 'ghost', piece: 'wk', from: 'e1', square: 'g1' });
+    expect(d!.steps[1].marks).toContainEqual({ type: 'ghost', piece: 'wr', from: 'h1', square: 'f1' });
+    expect(d!.steps[1].marks).toContainEqual({ type: 'step', n: 1, square: 'g1' });
+    expect(d!.steps[2].marks).toContainEqual({ type: 'ghost', piece: 'bn', from: 'g8', square: 'f6' });
+    expect(d!.steps[2].marks).toContainEqual({ type: 'step', n: 2, square: 'f6' });
+    expect(d!.steps[3].marks).toContainEqual({ type: 'ghost', piece: 'wp', from: 'd2', square: 'd3' });
+    expect(d!.steps[3].marks).toContainEqual({ type: 'step', n: 3, square: 'd3' });
+    expect(d!.steps[4].dim).toBe(false);
+  });
+
+  it('threatDemo shows an opponent capture and optional player recapture without altering turn', () => {
+    // Black queen on d8 threatens White knight on g5, guarded by bishop on c1 (d-pawn moved to d3)
+    const guardedFen = 'rnbqkbnr/pppp1ppp/8/4p1N1/4P3/3P4/PPP2PPP/RNBQKB1R w KQkq - 0 4';
+    const d = threatDemo(guardedFen, 'd8g5', 'w', 'c1g5');
+    expect(d).not.toBeNull();
+    expect(d!.steps).toHaveLength(4);
+    expect(d!.steps[1].marks).toContainEqual({ type: 'ghost', piece: 'bq', from: 'd8', square: 'g5' });
+    expect(d!.steps[1].marks).toContainEqual({ type: 'step', n: 1, square: 'g5' });
+    expect(d!.steps[2].marks).toContainEqual({ type: 'ghost', piece: 'wb', from: 'c1', square: 'g5' });
+    expect(d!.steps[2].marks).toContainEqual({ type: 'step', n: 2, square: 'g5' });
   });
 });

@@ -2,7 +2,7 @@
 // trails and check glows, acted out over the real board while the real pieces dim to 55%. The real
 // position never changes. EXPLAIN (7.5) reuses them, with a live example when the board has one.
 import type { Chess, Move } from '../chess/rules';
-import { fileIndex, kingSquare, opposite, parseUci, playUci, rankIndex, squareAt, tryLoad } from '../chess/rules';
+import { fileIndex, flipTurn, kingSquare, opposite, parseUci, playUci, rankIndex, squareAt, tryLoad } from '../chess/rules';
 import type { Color, Motif, PieceSymbol, SecretKind, Square } from '../chess/types';
 import { PIECE_NAME, PIECE_VALUE } from '../chess/types';
 import type { ExplainTopic, LineId, Mark } from './types';
@@ -460,4 +460,116 @@ export function explainDemo(topic: ExplainTopic, fen: string, player: Color, mot
   if (fromLive) return fromLive;
   const example = player === 'w' ? EXAMPLES[secret] : mirrored(EXAMPLES[secret]);
   return demoScript(secret, example.fen, example.uci);
+}
+
+/**
+ * Builds a 1-to-3 move ghost playback right over the live board so a learner can watch
+ * "if I go here -> Black responds -> here's what happens next" without changing the real game.
+ */
+export function sequenceDemo(fen: string, moves: readonly string[], player: Color, maxPlies = 3): DemoScript | null {
+  const c = tryLoad(fen);
+  if (!c) return null;
+  const played: { m: Move; afterCheck: boolean; oppKing: Square | null }[] = [];
+  for (const uci of moves.slice(0, maxPlies)) {
+    const m = playUci(c, uci);
+    if (!m) break;
+    const afterCheck = c.inCheck();
+    const oppKing = afterCheck ? kingSquare(c, c.turn()) : null;
+    played.push({ m, afterCheck, oppKing });
+  }
+  if (played.length === 0) return null;
+
+  const first = played[0].m;
+  const hidden = new Set<Square>();
+  const ghosts = new Map<Square, string>();
+  const steps: DemoStep[] = [
+    {
+      atMs: 0,
+      dim: true,
+      marks: [
+        { type: 'focus', square: first.from },
+        { type: first.color === player ? 'arrow-idea' : 'arrow-attack', from: first.from, to: first.to },
+      ],
+    },
+  ];
+
+  const STEP_MS = 1250;
+  for (let i = 0; i < played.length; i++) {
+    const { m, afterCheck, oppKing } = played[i];
+    const movingCode = `${m.color}${m.promotion ?? m.piece}`;
+    // Hide the original real piece at m.from and any real piece standing on m.to (captured)
+    hidden.add(m.from);
+    if (m.captured) {
+      if (m.isEnPassant()) {
+        const epSq = sq(m.to[0], Number(m.from[1]));
+        hidden.add(epSq);
+        ghosts.delete(epSq);
+      } else {
+        hidden.add(m.to);
+      }
+    }
+    ghosts.delete(m.from);
+    ghosts.delete(m.to);
+
+    // Handle castling rook glide cleanly
+    let rookMove: { from: Square; to: Square; code: string } | null = null;
+    if (m.isKingsideCastle() || m.isQueensideCastle()) {
+      const rank = Number(m.from[1]);
+      const rFrom = sq(m.isKingsideCastle() ? 'h' : 'a', rank);
+      const rTo = sq(m.isKingsideCastle() ? 'f' : 'd', rank);
+      hidden.add(rFrom);
+      ghosts.delete(rFrom);
+      rookMove = { from: rFrom, to: rTo, code: `${m.color}r` };
+    }
+
+    const marks: Mark[] = [];
+    // Keep previously moved ghosts in place
+    for (const [s, code] of ghosts.entries()) marks.push(ghost(code, s));
+    // Glide current moving piece (and castling rook if any)
+    marks.push(ghost(movingCode, m.to, m.from));
+    if (rookMove) marks.push(ghost(rookMove.code, rookMove.to, rookMove.from));
+
+    // Visual arrow + step badge + tactical ring
+    const isAttack = m.color !== player || Boolean(m.captured);
+    marks.push({ type: isAttack ? 'arrow-attack' : 'arrow-idea', from: m.from, to: m.to });
+    marks.push(stepNo(i + 1, m.to));
+    if (afterCheck && oppKing) marks.push(ring('check', oppKing));
+    else if (m.captured) marks.push(m.color === player ? ring('target', m.to) : { type: 'danger', square: m.to });
+
+    steps.push({
+      atMs: 320 + i * STEP_MS,
+      dim: true,
+      hide: [...hidden],
+      marks,
+    });
+
+    ghosts.set(m.to, movingCode);
+    if (rookMove) ghosts.set(rookMove.to, rookMove.code);
+  }
+
+  const fadeAt = 320 + played.length * STEP_MS + 550;
+  steps.push({ atMs: fadeAt, dim: false, marks: [] });
+
+  return {
+    fen,
+    uci: `${first.from}${first.to}${first.promotion ?? ''}`,
+    durationMs: fadeAt + 350,
+    lineId: '',
+    slots: {},
+    steps,
+  };
+}
+
+/**
+ * Shows what the opponent threatens to do if the player does nothing (1 move: opponent captures or mates;
+ * optional 2nd move: player's defender recaptures to demonstrate why a piece is guarded).
+ */
+export function threatDemo(fen: string, opponentUci: string, player: Color, recaptureUci?: string): DemoScript | null {
+  const c = tryLoad(fen);
+  if (!c) return null;
+  const opp = opposite(player);
+  const startFen = c.turn() === opp ? fen : flipTurn(fen);
+  if (!startFen) return null;
+  const moves = recaptureUci ? [opponentUci, recaptureUci] : [opponentUci];
+  return sequenceDemo(startFen, moves, player, moves.length);
 }

@@ -58,6 +58,7 @@ export function TableApp() {
       nodKey: c.nodKey,
       marks: c.marks,
       followUp: c.followUp,
+      canWatch: c.canWatch,
       mic: c.mic,
     })),
   );
@@ -119,6 +120,7 @@ export function TableApp() {
       voiceOn: g.settings.speak,
       onToggleVoice: toggleVoice,
       followUp: coach.followUp ? { label: coach.followUp.label, onPress: () => useCoach.getState().showMe() } : null,
+      onWatch: coach.canWatch ? () => useCoach.getState().watch() : null,
       sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide } : null,
       owl: {
         listening: coach.phase === 'listening',

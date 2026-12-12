@@ -24,6 +24,8 @@ export interface MoveConcept {
   marks: Mark[];
   /** Concept stamp earned when the player finds this concept unprompted. */
   stamp?: StampKind;
+  /** Engine principal variation starting with this move (used for "Watch why" playback). */
+  pv?: string[];
   /** Higher = more memorable for end-of-game "Your best move" highlight. */
   priority: number;
 }
@@ -177,6 +179,8 @@ export function classifyMoveConcept(fenBefore: string, uci: string, opts: Classi
   const arrow: Mark = { type: 'arrow-idea', from: m.from, to: m.to };
   const pName = pieceName(m.piece);
 
+  const pvList = opts.pv && opts.pv.length > 0 ? [...opts.pv] : [baseMove.uci];
+
   const make = (
     id: ConceptId,
     chip: string,
@@ -194,6 +198,7 @@ export function classifyMoveConcept(fenBefore: string, uci: string, opts: Classi
     kidLine,
     grownupLine: `${grownupCore}${lineSuffix}`,
     marks,
+    pv: pvList,
     priority,
     ...(stamp ? { stamp } : {}),
   });

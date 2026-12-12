@@ -63,6 +63,7 @@ export interface CardModel {
   voiceOn?: boolean;
   onToggleVoice?(): void;
   followUp?: FollowUp | null;
+  onWatch?: (() => void) | null;
   /** game start: the two kings */
   sidePicker?: { onPick(side: Color): void } | null;
   owl: OwlMotion;

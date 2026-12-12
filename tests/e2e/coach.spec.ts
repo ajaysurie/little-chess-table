@@ -164,12 +164,22 @@ test('E16 voice Ask Ollie button is ready with no text box and no overlap on sho
     await app.loadFen(U6);
     await app.tap(page.getByTestId('tile-hint'));
     await expect(page.getByTestId('follow-up')).toBeVisible();
+    await expect(page.getByTestId('watch-why')).toBeVisible();
     await app.shot('08b-ipad-safari-short');
     const card = (await page.getByTestId('coach-card').boundingBox())!;
     const follow = (await page.getByTestId('follow-up').boundingBox())!;
+    const watch = (await page.getByTestId('watch-why').boundingBox())!;
     const dock = (await page.getByTestId('coaching-dock').boundingBox())!;
     const shelf = (await page.getByTestId('shelf-practice').boundingBox())!;
     expect(follow.y + follow.height).toBeLessThanOrEqual(card.y + card.height + 1);
+    expect(watch.y + watch.height).toBeLessThanOrEqual(card.y + card.height + 1);
     expect(dock.y + dock.height).toBeLessThanOrEqual(shelf.y - 4);
+
+    // Tapping Watch plays the animated ghost sequence and leaves the real board untouched
+    await app.tap(page.getByTestId('watch-why'));
+    await expect(page.getByTestId('demo')).toBeVisible();
+    await app.tap(page.getByTestId('demo'));
+    await expect(page.getByTestId('demo')).toBeHidden();
+    expect((await app.state()).fen).toBe(U6);
   }
 });

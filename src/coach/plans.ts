@@ -6,7 +6,7 @@ import { findMove, flipTurn, kingSquare, opposite, parseUci, tryLoad } from '../
 import { captureGain, capturesOnto, guards as guardsOf, threatsIn } from '../chess/exchange';
 import type { Color, Motif, MotifKind, PieceSymbol, PositionFacts, Purpose, PurposeDetail, Square, Threat } from '../chess/types';
 import { PIECE_NAME, PIECE_VALUE } from '../chess/types';
-import { explainDemo } from './demos';
+import { explainDemo, sequenceDemo, threatDemo } from './demos';
 import { countWord, formatScore, NO_LINE, opponentLineId, renderLine, scoreWords, tacticPhrase } from './lines';
 import type { CoachPlan, Mark, MarkType, Mode, ParsedIntent } from './types';
 
@@ -300,23 +300,25 @@ function safePiecePlan(sq: Square, ctx: PlanContext, c: Chess): CoachPlan {
     slots.attacker = name(first.piece);
     slots.reply = first.san ?? `${first.from}${sq}`;
     const marks: Mark[] = [ring('danger', sq)];
+    const demo = threatDemo(facts.fen, `${first.from}${sq}`, facts.player, guards[0] ? `${guards[0]}${sq}` : undefined) ?? undefined;
     if (kind === 'free') {
       marks.push(link('arrow-attack', first.from, sq));
-      return { marks, lineId: 'safe.free', slots };
+      return { marks, lineId: 'safe.free', slots, ...(demo ? { demo } : {}) };
     }
     if (kind === 'bullied') {
       marks.push(link('arrow-attack', first.from, sq), ...guardLines);
-      return { marks, lineId: 'safe.bullied', slots };
+      return { marks, lineId: 'safe.bullied', slots, ...(demo ? { demo } : {}) };
     }
     marks.push(...attackers.slice(0, MAX.arrows).map((a) => link('arrow-attack', a.from, sq)), ...guardLines);
-    return { marks, lineId: 'safe.outnumbered', slots };
+    return { marks, lineId: 'safe.outnumbered', slots, ...(demo ? { demo } : {}) };
   }
 
   const guard = cheapestPieceAt(c, guards);
   if (attackers.length > 0 && guard) {
     slots.attacker = name(attackers[0].piece);
     slots.guard = name(guard);
-    return { marks: [link('arrow-attack', attackers[0].from, sq), ...guardLines], lineId: 'safe.guarded', slots };
+    const demo = threatDemo(facts.fen, `${attackers[0].from}${sq}`, facts.player, guards[0] ? `${guards[0]}${sq}` : undefined) ?? undefined;
+    return { marks: [link('arrow-attack', attackers[0].from, sq), ...guardLines], lineId: 'safe.guarded', slots, ...(demo ? { demo } : {}) };
   }
   return { marks: [ring('shimmer', sq)], lineId: 'safe.clear', slots };
 }
@@ -340,12 +342,24 @@ function safeAllPlan(ctx: PlanContext, c: Chess): CoachPlan {
   }
   if (victims.length === 1) {
     const t = victims[0];
-    return { marks: [ring('danger', t.victimSquare)], lineId: 'safe.all.one', slots: { piece: name(t.victimPiece), sq: t.victimSquare } };
+    const demo = threatDemo(ctx.facts.fen, `${t.from}${t.victimSquare}`, ctx.facts.player) ?? undefined;
+    return {
+      marks: [ring('danger', t.victimSquare)],
+      lineId: 'safe.all.one',
+      slots: { piece: name(t.victimPiece), sq: t.victimSquare },
+      ...(demo ? { demo } : {}),
+    };
   }
   const top = [...victims]
     .sort((a, b) => PIECE_VALUE[b.victimPiece] - PIECE_VALUE[a.victimPiece] || b.gain - a.gain)
     .slice(0, MAX.danger);
-  return { marks: top.map((t) => ring('danger', t.victimSquare)), lineId: 'safe.all.many', slots: { count: countWord(victims.length) } };
+  const demo = top[0] ? (threatDemo(ctx.facts.fen, `${top[0].from}${top[0].victimSquare}`, ctx.facts.player) ?? undefined) : undefined;
+  return {
+    marks: top.map((t) => ring('danger', t.victimSquare)),
+    lineId: 'safe.all.many',
+    slots: { count: countWord(victims.length) },
+    ...(demo ? { demo } : {}),
+  };
 }
 
 function safePlan(intent: ParsedIntent, ctx: PlanContext): CoachPlan {
@@ -603,13 +617,28 @@ function whyPlan(ctx: PlanContext): CoachPlan {
       ? `${mv.san} enters the ${op.name} (${op.eco}). ${op.grownupIdea}`
       : `${mv.san} enters the ${op.name} (${op.eco}).`;
     const kidText = `${oppName} played the ${op.family}! Fight for the center and develop your pieces.`;
+    const pv = facts.best?.pv && facts.best.pv.length > 0 ? facts.best.pv : facts.best ? [facts.best.uci] : [];
+    const demo = facts.turn === facts.player && pv.length > 0 ? (sequenceDemo(facts.fen, pv, facts.player, 3) ?? undefined) : undefined;
     return {
       marks: [link('arrow-idea', mv.from, mv.to)],
       lineId: opponentLineId(`why.${said}`, level),
       slots,
       directText: ctx.mode === 'grownup' ? grownupDetail : kidText,
       concept: { chip: op.family, term: op.family.toLowerCase(), detail: grownupDetail },
+      ...(demo ? { demo } : {}),
     };
+  }
+
+  // Build a "Watch why" animation: show the opponent's threat if they created one, else the player's best continuation
+  let whyDemo = undefined;
+  const topDanger = byGain(facts.myDanger).find((t) => t.from === mv.to) ?? byGain(facts.myDanger)[0];
+  if (d.from && (d.victimSquare ?? d.to) && (said === 'threatens-mate' || said === 'attacks-free-piece' || said === 'attacks-piece' || said === 'fork' || said === 'pawn-chases-piece')) {
+    whyDemo = threatDemo(facts.fen, `${d.from}${d.victimSquare ?? d.to}`, facts.player) ?? undefined;
+  } else if (topDanger) {
+    whyDemo = threatDemo(facts.fen, `${topDanger.from}${topDanger.victimSquare}`, facts.player) ?? undefined;
+  } else if (facts.turn === facts.player && facts.best) {
+    const pv = facts.best.pv.length > 0 ? facts.best.pv : [facts.best.uci];
+    whyDemo = sequenceDemo(facts.fen, pv, facts.player, 3) ?? undefined;
   }
 
   const concept = conceptByPurpose[said];
@@ -619,6 +648,7 @@ function whyPlan(ctx: PlanContext): CoachPlan {
     lineId: opponentLineId(`why.${said}`, level),
     slots,
     ...(concept ? { concept: { ...concept, detail: grownupDetail } } : {}),
+    ...(whyDemo ? { demo: whyDemo } : {}),
   };
 }
 
@@ -695,7 +725,9 @@ function bestPlan(ctx: PlanContext): CoachPlan {
   };
   const tactic = confirmedTactic(facts, facts.best.uci);
   if (tactic) slots.tactic = tacticPhrase(tactic.kind);
-  return { marks: [link('arrow-idea', m.from, m.to)], lineId: tactic ? 'best.tactic' : 'best.move', slots };
+  const pv = facts.best.pv.length > 0 ? facts.best.pv : [facts.best.uci];
+  const demo = sequenceDemo(facts.fen, pv, facts.player, 3) ?? undefined;
+  return { marks: [link('arrow-idea', m.from, m.to)], lineId: tactic ? 'best.tactic' : 'best.move', slots, ...(demo ? { demo } : {}) };
 }
 
 /** The first move that mates, for the side to move in `c`. */
@@ -724,17 +756,25 @@ function threatPlan(ctx: PlanContext): CoachPlan {
   const oppView = positionFor(facts.fen, opp);
   const mate = oppView ? mateInOne(oppView) : null;
   if (mate && king) {
-    return { marks: [link('arrow-attack', mate.from, mate.to), ring('check', king)], lineId: 'threat.mate', slots: { reply: mate.san } };
+    const demo = threatDemo(facts.fen, `${mate.from}${mate.to}${mate.promotion ?? ''}`, player) ?? undefined;
+    return {
+      marks: [link('arrow-attack', mate.from, mate.to), ring('check', king)],
+      lineId: 'threat.mate',
+      slots: { reply: mate.san },
+      ...(demo ? { demo } : {}),
+    };
   }
   const dangers = byGain(facts.myDanger);
   const t = dangers[0];
   if (t) {
     const reply = (oppView ? findMove(oppView, t.from, t.to)?.san : undefined) ?? `${t.from}${t.to}`;
     const rings = uniqueVictims(dangers).map((v) => ring('danger', v.victimSquare));
+    const demo = threatDemo(facts.fen, `${t.from}${t.victimSquare}`, player) ?? undefined;
     return {
       marks: [link('arrow-attack', t.from, t.to), ...rings],
       lineId: 'threat.capture',
       slots: { reply, piece: name(t.victimPiece), sq: t.victimSquare },
+      ...(demo ? { demo } : {}),
     };
   }
   return { marks: [], lineId: 'threat.none', slots: {} };

@@ -15,6 +15,7 @@ import { fenKey, tryLoad } from '../chess/rules';
 import type { Color, PieceSymbol, PositionFacts, Square } from '../chess/types';
 import type { Analyst } from '../engine/analyst';
 import { within } from '../engine/appEngines';
+import type { DemoScript as BoardDemoScript } from '../board/types';
 import type { DemoScript } from './demos';
 import { explainDemo } from './demos';
 import { nextHint } from './hintLadder';
@@ -87,6 +88,8 @@ export interface CoachState {
   /** coach marks on the board (3.6) */
   marks: Mark[];
   followUp: FollowUpView | null;
+  /** true when the current answer has a 1-3 move animated board preview ("Watch") */
+  canWatch: boolean;
   mic: MicState;
 
   askTap(): void;
@@ -98,6 +101,8 @@ export interface CoachState {
   /** typed text ("Ask Ollie anything") */
   ask(text: string): void;
   showMe(): void;
+  /** Plays the 1-3 move animated preview for the current explanation right over the board */
+  watch(): void;
   /** Speak the current line aloud on demand (even when auto-voice is off) */
   speakCurrent(): void;
   /** a fixed line from the game (greeting, nudge, badge, demo, game end) */
@@ -146,6 +151,7 @@ let hintQuestion: string | null = null;
 let takeKey = '';
 let takePresses = 0;
 let lastFollow: { kind: 'take' | 'hint'; intent: ParsedIntent } | null = null;
+let lastDemo: BoardDemoScript | null = null;
 let lastSpoken: string | null = null;
 let llmHistory: LlmTurn[] = [];
 let llmAbort: AbortController | null = null;
@@ -404,9 +410,10 @@ async function present(
         ? { label: 'Another idea' }
         : null;
   lastFollow = followUp ? follow : null;
+  lastDemo = plan.demo ?? null;
   // Close tiles once a real answer arrives so the coach card never collides with tiles in landscape or portrait.
   const keepTiles = plan.lineId === 'ask.other';
-  useCoach.setState({ marks: plan.marks, followUp, concept: plan.concept ?? null, tiles: keepTiles });
+  useCoach.setState({ marks: plan.marks, followUp, canWatch: !!plan.demo, concept: plan.concept ?? null, tiles: keepTiles });
   if (draft) {
     let text = draft;
     if (ctx && snap.llm && isSetUp(snap.llm)) {
@@ -534,6 +541,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
   nodKey: 0,
   marks: [],
   followUp: null,
+  canWatch: false,
   mic: 'off',
 
   askTap() {
@@ -593,6 +601,19 @@ export const useCoach = create<CoachState>()((set, get) => ({
     set({ followUp: null });
     if (follow.kind === 'take') void answer(follow.intent, { pressCount: 2 });
     else void answer(follow.intent);
+  },
+
+  watch() {
+    const snap = snapshot();
+    if (!lastDemo || !snap) return;
+    host?.startDemo({
+      fen: snap.fen,
+      uci: '',
+      lineId: '',
+      slots: {},
+      durationMs: lastDemo.durationMs,
+      steps: lastDemo.steps,
+    });
   },
 
   speakCurrent() {
@@ -660,7 +681,8 @@ export const useCoach = create<CoachState>()((set, get) => ({
     pendingSpeech = null;
     speaker.stop();
     lastFollow = null;
-    set({ phase: 'idle', tiles: false, line: null, concept: null, activeSentence: null, marks: [], followUp: null });
+    lastDemo = null;
+    set({ phase: 'idle', tiles: false, line: null, concept: null, activeSentence: null, marks: [], followUp: null, canWatch: false });
   },
 }));
 
@@ -677,6 +699,7 @@ export function resetCoachSession(): void {
   takeKey = '';
   takePresses = 0;
   lastFollow = null;
+  lastDemo = null;
   lastSpoken = null;
   llmHistory = [];
 }

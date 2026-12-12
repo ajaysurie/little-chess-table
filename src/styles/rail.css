@@ -2295,7 +2295,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -2303,10 +2303,36 @@
   margin-bottom: 0;
 }
 
+.chip-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.watch-pill {
+  appearance: none;
+  border: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #5d9468 0%, #457750 100%);
+  box-shadow:
+    0 2px 5px rgba(34, 68, 42, 0.24),
+    inset 0 1px 0 rgba(215, 244, 215, 0.42),
+    inset 0 -1.5px 0 rgba(22, 48, 28, 0.32);
+}
+
 .portrait-followup {
   appearance: none;
   border: 0;
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-family: var(--font-body);
   font-size: 13px;

@@ -1,4 +1,5 @@
 // Shared coach types: marks the board draws (DESIGN.md 3.6), intents (7.3), plans (7.5).
+import type { DemoScript as BoardDemoScript } from '../board/types';
 import type { PieceSymbol, Square } from '../chess/types';
 
 export type Mode = 'kid' | 'grownup';
@@ -116,6 +117,8 @@ export interface CoachPlan {
   ask?: boolean;
   /** at most one small follow-up button */
   followUp?: 'show-me' | 'tell-more' | 'another-idea';
+  /** optional 1-3 move animated board preview ("Watch why") */
+  demo?: BoardDemoScript;
   /** ids of facts a language model may name in `show` */
   factIds?: string[];
 }
