@@ -11,13 +11,14 @@ export interface LevelTokenProps {
 }
 
 export function LevelToken({ level, size = 56, plain }: LevelTokenProps) {
-  const pip = Math.round(size * (11 / 56));
+  const pips = OPPONENTS[level].pips;
+  const pip = Math.round(size * ((pips >= 6 ? 9.2 : 11) / 56));
   const step = size * 0.205;
   return (
     <span className="token" aria-hidden="true" style={{ width: size, height: size }}>
       <span className="token-grain" />
       {!plain &&
-        pipOffsets(OPPONENTS[level].pips).map(([dx, dy], i) => (
+        pipOffsets(pips).map(([dx, dy], i) => (
           <span
             key={i}
             className="token-pip"

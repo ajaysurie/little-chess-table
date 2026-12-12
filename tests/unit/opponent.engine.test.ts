@@ -33,7 +33,7 @@ describe('the opponent on the real engine (E27)', () => {
     ...over,
   });
 
-  for (const level of [1, 2, 3, 4, 5] as Level[]) {
+  for (const level of [1, 2, 3, 4, 5, 6] as Level[]) {
     it(`level ${level} answers 1.e4 with a legal move in under 4 s`, async () => {
       const started = performance.now();
       const r = await chooseOpponentMove(request({ level }));
@@ -41,7 +41,7 @@ describe('the opponent on the real engine (E27)', () => {
       expect(r).not.toBeNull();
       expect(isLegal(AFTER_E4, r!.uci)).toBe(true);
       expect(r!.san).toMatch(/^[NBRQK]?[a-h]?[1-8]?x?[a-h][1-8]/);
-      expect(r!.source).toBe(level <= 3 ? 'chooser' : 'limited');
+      expect(r!.source).toBe(level <= 3 ? 'chooser' : level <= 5 ? 'limited' : 'full');
       expect(r!.gift).toBe(false);
       expect(r!.fen).toBe(AFTER_E4);
       expect(took).toBeLessThan(4000);

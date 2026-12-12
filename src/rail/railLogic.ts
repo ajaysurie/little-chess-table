@@ -7,26 +7,29 @@ import type { Rect } from '../layout/computeLayout';
 
 // ---------- opponents (DESIGN.md 8.2) ----------
 
-export type Level = 1 | 2 | 3 | 4 | 5;
-export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
+export type Level = 1 | 2 | 3 | 4 | 5 | 6;
+export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6];
 
 export interface OpponentInfo {
   name: string;
-  /** what a tile calls the opponent: "Why did Cub go there?" */
+  /** short label in speech/tiles */
   shortName: string;
-  /** pips on the token; level 5 shows the owl's face instead */
+  /** strength label shown in the picker */
+  subtitle: string;
+  /** pips on the token (1 to 6) */
   pips: number;
 }
 
 export const OPPONENTS: Readonly<Record<Level, OpponentInfo>> = {
-  1: { name: 'Level 1', shortName: 'Level 1', pips: 1 },
-  2: { name: 'Level 2', shortName: 'Level 2', pips: 2 },
-  3: { name: 'Level 3', shortName: 'Level 3', pips: 3 },
-  4: { name: 'Level 4', shortName: 'Level 4', pips: 4 },
-  5: { name: 'Level 5', shortName: 'Level 5', pips: 5 },
+  1: { name: 'Level 1', shortName: 'Level 1', subtitle: 'Starter', pips: 1 },
+  2: { name: 'Level 2', shortName: 'Level 2', subtitle: 'Easy', pips: 2 },
+  3: { name: 'Level 3', shortName: 'Level 3', subtitle: 'Medium', pips: 3 },
+  4: { name: 'Level 4', shortName: 'Level 4', subtitle: '1500 Elo', pips: 4 },
+  5: { name: 'Level 5', shortName: 'Level 5', subtitle: '1900 Elo', pips: 5 },
+  6: { name: 'Level 6', shortName: 'Level 6', subtitle: 'Max', pips: 6 },
 };
 
-/** Domino pips: 1 centre, 2 diagonal, 3 diagonal + centre, 4 corners, 5 corners + centre. */
+/** Domino pips: 1 centre, 2 diagonal, 3 diagonal + centre, 4 corners, 5 corners + centre, 6 two columns of three. */
 export function pipOffsets(pips: number): [number, number][] {
   switch (pips) {
     case 1:
@@ -56,6 +59,15 @@ export function pipOffsets(pips: number): [number, number][] {
         [0, 0],
         [-1, 1],
         [1, 1],
+      ];
+    case 6:
+      return [
+        [-0.85, -1.1],
+        [0.85, -1.1],
+        [-0.85, 0],
+        [0.85, 0],
+        [-0.85, 1.1],
+        [0.85, 1.1],
       ];
     default:
       return [];

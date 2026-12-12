@@ -14,6 +14,7 @@ import type { GiftState } from './gifts';
 import {
   CHOOSE_MAX_LINES,
   CHOOSE_MOVETIME_MS,
+  FULL_MOVETIME_MS,
   LEVELS,
   LIMITED_DEPTH,
   LIMITED_MOVETIME_MS,
@@ -25,7 +26,7 @@ export { pace } from './levels';
 export { newGiftState, recordOpponentMove } from './gifts';
 export type { GiftState } from './gifts';
 
-export type OpponentSource = 'chooser' | 'limited' | 'fallback' | 'scripted';
+export type OpponentSource = 'chooser' | 'limited' | 'full' | 'fallback' | 'scripted';
 
 export interface OpponentRequest {
   /** the position, opponent to move */
@@ -147,6 +148,15 @@ export async function chooseOpponentMove(req: OpponentRequest): Promise<Opponent
       });
       // with a strength limit the engine's chosen move is `bestmove`, not always the first pv move
       const played = r?.bestmove ? answer(r.bestmove, 'limited') : null;
+      if (played) return played;
+    } else if (spec.fullStrength) {
+      const r = await worker.search({
+        fen: req.fen,
+        multipv: 1,
+        depth: LIMITED_DEPTH,
+        movetime: FULL_MOVETIME_MS,
+      });
+      const played = r?.bestmove ? answer(r.bestmove, 'full') : null;
       if (played) return played;
     }
   }

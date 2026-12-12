@@ -21,7 +21,7 @@ export interface OpponentPickerProps {
 }
 
 export function OpponentPicker({ current, onPick, names, width, tokenSize = 52, exiting }: OpponentPickerProps) {
-  const perLine = width >= 5 * 84 + 4 * 12 ? 5 : 3;
+  const perLine = width >= 6 * 74 + 5 * 10 ? 6 : 3;
   const cell = Math.floor((width - (perLine - 1) * 12) / perLine);
   return (
     <div className={`picker${exiting ? ' exiting' : ''}`} role="group" aria-label="Choose an opponent">
@@ -39,6 +39,7 @@ export function OpponentPicker({ current, onPick, names, width, tokenSize = 52, 
             <LevelToken level={level} size={tokenSize} />
           </span>
           <span className="picker-name">{names?.[level] ?? OPPONENTS[level].name}</span>
+          <span className="picker-sub">{OPPONENTS[level].subtitle}</span>
         </Pressable>
       ))}
     </div>

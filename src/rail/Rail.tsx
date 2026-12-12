@@ -130,6 +130,11 @@ function LandscapeRail(p: RailProps) {
   const [glint, bumpGlint] = useGlint(p.shelf.secretsGlintKey);
   const covers = !!p.prompt?.second && !p.dock;
 
+  const modeSwitch =
+    !p.opponent.practice && p.corner
+      ? { mode: p.mode, onToggle: () => p.corner?.onMode(p.mode === 'kid' ? 'grownup' : 'kid') }
+      : null;
+
   // When the always-visible CoachingDock is enabled, use a clean flex column between opponentRow and shelf
   // so Ollie's card, the color-coded coaching buttons, and any overlays never overlap.
   if (p.dock !== undefined) {
@@ -138,7 +143,7 @@ function LandscapeRail(p: RailProps) {
     const hasTemp = !!(q.picker || q.ladder || q.faceDown);
     return (
       <>
-        <OpponentRow rect={r.opponentRow} {...p.opponent} pickerOpen={!!q.picker} maxRight={r.knobHit.x - 8} />
+        <OpponentRow rect={r.opponentRow} {...p.opponent} modeSwitch={modeSwitch} pickerOpen={!!q.picker} maxRight={r.knobHit.x - 8} />
         <div className="rail-stack" style={{ left: rail.x, top: stackTop, width: rail.width, height: stackHeight }}>
           {q.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + 4, flex: 'none' }} />}
           {hasTemp && (
@@ -217,11 +222,16 @@ function PortraitRail(p: RailProps) {
     ) : null;
 
     const hasTemp = !!(q.picker || q.ladder || q.faceDown);
+    const modeSwitch =
+      !p.opponent.practice && p.corner
+        ? { mode: p.mode, onToggle: () => p.corner?.onMode(p.mode === 'kid' ? 'grownup' : 'kid') }
+        : null;
     return (
       <>
         <OpponentRow
           rect={r.opponentRow}
           {...p.opponent}
+          modeSwitch={modeSwitch}
           pickerOpen={!!q.picker}
           maxRight={(q.badge ? Math.min(r.shelf.x, r.badge.x) : r.shelf.x) - GAP}
         />

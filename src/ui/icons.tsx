@@ -176,3 +176,17 @@ export function SpeakerOffIcon(p: IconProps) {
     </Icon>
   );
 }
+
+/** Settings sliders icon for the top-right Settings button */
+export function SettingsIcon(p: IconProps) {
+  return (
+    <Icon {...p}>
+      <path d="M4 7 H9 M13 7 H20" />
+      <circle cx="11" cy="7" r="2.1" />
+      <path d="M4 12 H15 M19 12 H20" />
+      <circle cx="17" cy="12" r="2.1" />
+      <path d="M4 17 H7 M11 17 H20" />
+      <circle cx="9" cy="17" r="2.1" />
+    </Icon>
+  );
+}

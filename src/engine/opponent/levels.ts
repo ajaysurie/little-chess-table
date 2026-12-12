@@ -1,9 +1,9 @@
 // The five opponents (DESIGN.md 8.2): names, tokens, how each one chooses its move, and its pace.
 import type { Rng } from '../../chess/rng';
 
-export type Level = 1 | 2 | 3 | 4 | 5;
+export type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
-export const LEVELS_IN_ORDER: readonly Level[] = [1, 2, 3, 4, 5];
+export const LEVELS_IN_ORDER: readonly Level[] = [1, 2, 3, 4, 5, 6];
 
 /** Settings of the move chooser used by levels 1 to 3. */
 export interface ChooserParams {
@@ -37,6 +37,8 @@ export interface LevelSpec {
   chooser: ChooserParams | null;
   /** levels 4 and 5: `UCI_Elo` of the `limited` search */
   elo: number | null;
+  /** level 6: full-strength Stockfish with no Elo limit */
+  fullStrength?: boolean;
   /** ms from the player's move landing to the opponent's piece starting to move */
   pace: { min: number; max: number };
 }
@@ -46,6 +48,7 @@ export const CHOOSE_MAX_LINES = 40;
 export const CHOOSE_MOVETIME_MS = 900;
 /** The `limited` search: 1 line, `go movetime 800`. The depth only has to be out of reach. */
 export const LIMITED_MOVETIME_MS = 800;
+export const FULL_MOVETIME_MS = 1000;
 export const LIMITED_DEPTH = 30;
 
 const CHOOSER_PACE = { min: 700, max: 1500 };
@@ -107,12 +110,24 @@ export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
     elo: 1900,
     pace: LIMITED_PACE,
   },
+  6: {
+    level: 6,
+    name: 'Level 6',
+    shortName: 'Level 6',
+    pips: 6,
+    token: 'pips',
+    coachPlays: false,
+    chooser: null,
+    elo: null,
+    fullStrength: true,
+    pace: LIMITED_PACE,
+  },
 };
 
-/** Any number to a level: rounded and clamped to 1..5. */
+/** Any number to a level: rounded and clamped to 1..6. */
 export function toLevel(n: number): Level {
   const r = Math.round(Number.isFinite(n) ? n : 1);
-  return Math.min(5, Math.max(1, r)) as Level;
+  return Math.min(6, Math.max(1, r)) as Level;
 }
 
 export function levelSpec(level: number): LevelSpec {

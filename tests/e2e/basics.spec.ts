@@ -139,7 +139,7 @@ test('E21 saved game: two moves, reload, same position and mode', async ({ app, 
   await expect(page.locator('[data-testid^="piece-"]')).toHaveCount(32);
 });
 
-for (const level of [1, 2, 3, 4, 5]) {
+for (const level of [1, 2, 3, 4, 5, 6]) {
   test(`E27 level ${level}: the opponent answers 1.e4 with a legal move in under 4 s`, async ({ app }) => {
     await app.open({ level: String(level) });
     await app.call('setLevel', level);

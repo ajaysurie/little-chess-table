@@ -145,10 +145,11 @@ describe('opponent tokens', () => {
     expect(pipOffsets(3)).toContainEqual([0, 0]);
     expect(pipOffsets(4)).toHaveLength(4);
     expect(pipOffsets(5)).toHaveLength(5);
+    expect(pipOffsets(6)).toHaveLength(6);
   });
 
-  it('names the five strength levels plainly', () => {
-    expect(Object.values(OPPONENTS).map((o) => o.name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
+  it('names the six strength levels plainly', () => {
+    expect(Object.values(OPPONENTS).map((o) => o.name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6']);
   });
 });
 

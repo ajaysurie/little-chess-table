@@ -84,12 +84,21 @@ export function useFitFont(ref: RefObject<HTMLElement | null>, text: string, max
         el.style.fontSize = `${size}px`;
       }
     };
+    let raf = 0;
+    const scheduleFit = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        fit();
+      });
+    };
     fit();
-    void document.fonts?.ready.then(fit);
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    void document.fonts?.ready.then(scheduleFit);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleFit);
     ro?.observe(el);
     return () => {
       live = false;
+      if (raf) cancelAnimationFrame(raf);
       ro?.disconnect();
     };
   }, [ref, text, max, min]);

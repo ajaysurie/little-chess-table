@@ -6,6 +6,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Mode } from '../coach/types';
 import type { Rect } from '../layout/computeLayout';
 import { rectStyle } from '../layout/computeLayout';
+import { LEVELS, OPPONENTS } from '../rail/railLogic';
+import type { Level } from '../rail/railLogic';
 import { PlayIcon } from '../ui/icons';
 import { Pressable } from '../ui/Pressable';
 import '../styles/rail.css';
@@ -58,6 +60,8 @@ export interface CornerProps {
   layoutMode: 'landscape' | 'portrait';
   mode: Mode;
   onMode(mode: Mode): void;
+  level?: Level;
+  onLevel?(level: Level): void;
   playerName: string;
   onPlayerName(name: string): void;
   settings: CornerSettings;
@@ -105,15 +109,15 @@ export function Corner(p: CornerProps) {
         data-testid="corner"
         style={rectStyle(p.rect)}
         role="dialog"
-        aria-label="Grown-up corner"
+        aria-label="Settings"
       >
         <span className="corner-grain" aria-hidden="true" />
         <header className="corner-head">
-          <h2 className="corner-title">Grown-up corner</h2>
-          <p className="corner-hint">Tap the board or the knob to close.</p>
+          <h2 className="corner-title">Settings</h2>
+          <p className="corner-hint">Tap the board or the button to close.</p>
         </header>
         <div className="corner-scroll">
-          <Section title="Who is playing">
+          <Section title="Mode & strength">
             <div className="who">
               <Pressable className={`who-button${p.mode === 'kid' ? ' on' : ''}`} aria-pressed={p.mode === 'kid'} testId="mode-kid" onPress={() => p.onMode('kid')}>
                 {p.playerName.trim() || 'Kid'}
@@ -127,6 +131,25 @@ export function Corner(p: CornerProps) {
                 Grown-up
               </Pressable>
             </div>
+            {p.level !== undefined && p.onLevel && (
+              <div className="corner-field">
+                <span className="corner-field-label">Opponent strength</span>
+                <div className="level-grid" role="group" aria-label="Opponent strength">
+                  {LEVELS.map((lv) => (
+                    <Pressable
+                      key={lv}
+                      className={`level-pill${p.level === lv ? ' on' : ''}`}
+                      aria-pressed={p.level === lv}
+                      testId={`corner-level-${lv}`}
+                      onPress={() => p.onLevel?.(lv)}
+                    >
+                      <span className="level-pill-num">{lv === 6 ? 'Max' : `L${lv}`}</span>
+                      <span className="level-pill-sub">{lv === 6 ? 'Full SF' : OPPONENTS[lv].subtitle}</span>
+                    </Pressable>
+                  ))}
+                </div>
+              </div>
+            )}
             <label className="corner-field">
               <span className="corner-field-label">Player's name</span>
               <input

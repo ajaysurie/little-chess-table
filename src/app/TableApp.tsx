@@ -106,7 +106,7 @@ export function TableApp() {
     opponent: {
       level: g.level,
       name: opponentSide,
-      status: practice ? 'Practice' : `Level ${g.level} · ${statusWord(g)}`,
+      status: practice ? 'Practice' : `${g.level === 6 ? 'Level 6 · Max' : `Level ${g.level}`} · ${statusWord(g)}`,
       onTokenTap: practice ? undefined : g.togglePicker,
       practice: practice ? { filled: practice.filled } : null,
     },
@@ -200,6 +200,8 @@ export function TableApp() {
     corner: {
       mode: g.mode,
       onMode: g.setMode,
+      level: g.level,
+      onLevel: g.pickLevel,
       playerName: g.saved.playerName,
       onPlayerName: g.setPlayerName,
       settings: g.settings,

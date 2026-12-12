@@ -248,6 +248,13 @@
   min-width: 0;
 }
 
+.opponent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .opponent-name {
   font-family: var(--font-title);
   font-weight: 600;
@@ -258,6 +265,42 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.mode-pill {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--walnut-700, #4a2e1d);
+  background: rgba(247, 236, 214, 0.92);
+  box-shadow:
+    0 1.5px 4px rgba(74, 47, 30, 0.16),
+    inset 0 0 0 1px rgba(150, 112, 64, 0.32),
+    inset 0 1px 0 rgba(255, 252, 244, 0.85);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms ease, background 160ms ease;
+}
+
+.mode-pill:active {
+  transform: scale(0.94);
+}
+
+.mode-pill.grownup {
+  color: var(--cream, #fbf6ea);
+  background: linear-gradient(180deg, #745037 0%, #593a25 100%);
+  box-shadow:
+    0 0 0 1.5px var(--brass-ring, #c9a24b),
+    0 2px 5px rgba(74, 47, 30, 0.24),
+    inset 0 1px 0 rgba(255, 225, 185, 0.28);
 }
 
 .opponent-status {
@@ -1828,6 +1871,15 @@
   font-weight: 700;
   text-align: center;
   text-wrap: balance;
+}
+
+.picker-sub {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  color: var(--ink-soft, #6b5644);
+  text-align: center;
+  margin-top: -2px;
 }
 
 .ladder {

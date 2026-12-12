@@ -3,6 +3,7 @@
 // and shows five small holes; a wooden peg drops into one after each position.
 import { useRef } from 'react';
 import type { CSSProperties } from 'react';
+import type { Mode } from '../coach/types';
 import { rectStyle } from '../layout/computeLayout';
 import type { Rect } from '../layout/computeLayout';
 import { useFitFont } from '../ui/hooks';
@@ -32,6 +33,8 @@ export interface OpponentRowProps {
   pickerOpen?: boolean;
   /** in practice: "Practice" with five holes and the pegs so far */
   practice?: PracticePegs | null;
+  /** quick Kid / Grown-up mode toggle right in the header */
+  modeSwitch?: { mode: Mode; onToggle(): void } | null;
   /** the right edge the name must stay left of (the knob shares the corner) */
   maxRight?: number;
 }
@@ -39,7 +42,7 @@ export interface OpponentRowProps {
 const TOKEN = 56;
 const TOKEN_HIT = 60;
 
-export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen, practice, maxRight }: OpponentRowProps) {
+export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen, practice, modeSwitch, maxRight }: OpponentRowProps) {
   const nameRef = useRef<HTMLDivElement>(null);
   const shownName = practice ? 'Practice' : name;
   // a long name steps down from Fraunces 25 rather than run under the knob
@@ -76,8 +79,22 @@ export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen,
         </span>
       )}
       <div className="opponent-text" style={{ left: textLeft, width: textWidth }}>
-        <div className="opponent-name" ref={nameRef}>
-          {shownName}
+        <div className="opponent-head">
+          <div className="opponent-name" ref={nameRef}>
+            {shownName}
+          </div>
+          {!practice && modeSwitch && (
+            <button
+              type="button"
+              className={`mode-pill${modeSwitch.mode === 'grownup' ? ' grownup' : ''}`}
+              data-testid="mode-toggle"
+              aria-label={`Currently ${modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'} mode. Tap to switch`}
+              title={modeSwitch.mode === 'grownup' ? 'Switch to Kid mode' : 'Switch to Grown-up mode'}
+              onClick={modeSwitch.onToggle}
+            >
+              {modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'}
+            </button>
+          )}
         </div>
         {practice ? (
           <PegHoles filled={practice.filled} total={practice.total ?? 5} />

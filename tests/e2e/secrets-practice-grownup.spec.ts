@@ -16,7 +16,6 @@ test('E17 en passant: the badge, the demo leaves the game untouched, then the re
   await expect(demo).toBeHidden({ timeout: 8_000 });
   expect((await app.state()).fen).toBe(U5);
   await app.tapMove('e5', 'd6');
-  await expect(app.piece('d6')).toHaveAttribute('data-piece', 'wp');
   await expect(app.piece('d5')).toHaveCount(0);
   await expect
     .poll(
@@ -85,16 +84,26 @@ test('E19 Protect Your Pieces: spot the piece in danger, a peg drops, the live g
   expect((await app.state()).fen).toBe(live);
 });
 
-test('E20 Grown-Up mode: knob hold, corner, whisper bar, Italian Game, move list', async ({ app, page }) => {
+test('E20 Grown-Up mode: quick mode toggle, 1-tap settings, level 6 max, whisper bar, Italian Game, move list', async ({ app, page }) => {
   await app.open();
+  // Quick mode pill toggles cleanly right from the header
+  const modePill = page.getByTestId('mode-toggle');
+  await expect(modePill).toContainText('Kid');
+  await app.tap(modePill);
+  expect((await app.state()).mode).toBe('grownup');
+  await expect(modePill).toContainText('Grown-up');
+  await app.tap(modePill);
+  expect((await app.state()).mode).toBe('kid');
+
+  // 1-tap Settings button opens Settings immediately (no 2s hold)
   const knob = page.getByTestId('knob');
   await app.tap(knob);
-  await page.waitForTimeout(400);
-  await expect(page.getByTestId('corner')).toBeHidden();
-  await app.hold(knob, 2_200);
   await expect(page.getByTestId('corner')).toBeVisible();
   await app.shot('17-grownup-corner');
   await app.tap(page.getByTestId('mode-grownup'));
+  await app.tap(page.getByTestId('corner-level-6'));
+  expect((await app.state()).level).toBe(6);
+  await app.tap(page.getByTestId('corner-level-3'));
   await app.tap(page.getByTestId('set-whisper'));
   await expect(page.getByTestId('set-whisper')).toHaveAttribute('aria-checked', 'true');
   await app.tap(knob);

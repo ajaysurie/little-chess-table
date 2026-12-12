@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../src/chess/rng';
 import { LEVELS, LEVELS_IN_ORDER, chooserParams, levelSpec, pace } from '../../src/engine/opponent/levels';
 
-describe('the five opponents (DESIGN.md 8.2)', () => {
+describe('the six opponents', () => {
   it('have their names and tokens', () => {
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].shortName)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5']);
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].token)).toEqual(['pips', 'pips', 'pips', 'pips', 'pips']);
-    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].pips)).toEqual([1, 2, 3, 4, 5]);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].name)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].shortName)).toEqual(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].token)).toEqual(['pips', 'pips', 'pips', 'pips', 'pips', 'pips']);
+    expect(LEVELS_IN_ORDER.map((l) => LEVELS[l].pips)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(LEVELS_IN_ORDER.filter((l) => LEVELS[l].coachPlays)).toEqual([]);
   });
 
@@ -18,14 +18,15 @@ describe('the five opponents (DESIGN.md 8.2)', () => {
     expect([LEVELS[1].elo, LEVELS[2].elo, LEVELS[3].elo]).toEqual([null, null, null]);
   });
 
-  it('levels 4 and 5 are the engine limited to Elo 1500 and 1900', () => {
-    expect([LEVELS[4].elo, LEVELS[5].elo]).toEqual([1500, 1900]);
-    expect([LEVELS[4].chooser, LEVELS[5].chooser]).toEqual([null, null]);
+  it('levels 4 and 5 are limited to Elo 1500 and 1900, and level 6 is full strength', () => {
+    expect([LEVELS[4].elo, LEVELS[5].elo, LEVELS[6].elo]).toEqual([1500, 1900, null]);
+    expect([LEVELS[4].chooser, LEVELS[5].chooser, LEVELS[6].chooser]).toEqual([null, null, null]);
+    expect(LEVELS[6].fullStrength).toBe(true);
   });
 
   it('levelSpec clamps any number to a level', () => {
     expect(levelSpec(0).level).toBe(1);
-    expect(levelSpec(9).level).toBe(5);
+    expect(levelSpec(9).level).toBe(6);
     expect(levelSpec(2.4).level).toBe(2);
     expect(levelSpec(Number.NaN).level).toBe(1);
   });
@@ -63,7 +64,7 @@ describe('pace', () => {
       expect(Math.max(...ms)).toBeLessThanOrEqual(1500);
       expect(Math.max(...ms) - Math.min(...ms)).toBeGreaterThan(500);
     }
-    for (const level of [4, 5]) {
+    for (const level of [4, 5, 6]) {
       const ms = Array.from({ length: 300 }, () => pace(level, rng));
       expect(Math.min(...ms)).toBeGreaterThanOrEqual(500);
       expect(Math.max(...ms)).toBeLessThanOrEqual(1000);
