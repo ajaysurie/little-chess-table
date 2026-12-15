@@ -107,7 +107,7 @@ export function TableApp() {
     opponent: {
       level: g.level,
       name: opponentSide,
-      status: practice ? 'Practice' : `${g.level === 6 ? 'Level 6 · Max' : `Level ${g.level}`} · ${statusWord(g)}`,
+      status: practice ? 'Practice' : `${g.level === 6 && !layout.compact ? 'Level 6 · Max' : `Level ${g.level}`} · ${statusWord(g)}`,
       onTokenTap: practice ? undefined : g.togglePicker,
       practice: practice ? { filled: practice.filled } : null,
     },
@@ -240,7 +240,7 @@ export function TableApp() {
     (g.machine === 'playerTurn' || g.machine === 'nudgeOpen' || (!!practice && practice.phase === 'waiting')) && !g.demo && !g.cornerOpen;
 
   return (
-    <main className="table" data-layout={layout.mode}>
+    <main className="table" data-layout={layout.mode} style={layout.viewport}>
       <Board
         fen={fen}
         orientation={orientation}

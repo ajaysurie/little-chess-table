@@ -117,7 +117,7 @@ export function Corner(p: CornerProps) {
         <span className="corner-grain" aria-hidden="true" />
         <header className="corner-head">
           <h2 className="corner-title">Settings</h2>
-          <p className="corner-hint">Tap the board or the button to close.</p>
+          <p className="corner-hint">Tap × to close.</p>
         </header>
         <div className="corner-scroll">
           <Section title="Mode & strength">

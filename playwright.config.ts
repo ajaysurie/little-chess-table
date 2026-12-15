@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Three projects (DESIGN.md 10.2): desktop with a mouse, and the iPad in both orientations with touch at
-// device scale 2. The iPad projects run in WebKit, the engine Safari uses.
+// Keep the fixed desktop/iPad size assertions separate from phone touch checks.
+const mobile = /mobile\.spec\.ts$/;
 const ipad = devices['iPad Pro 11 landscape'];
 
 export default defineConfig({
@@ -25,16 +25,30 @@ export default defineConfig({
   },
   projects: [
     {
+      testIgnore: mobile,
       name: 'desktop',
       use: { browserName: 'chromium', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false },
     },
     {
+      testIgnore: mobile,
       name: 'ipad-landscape',
       use: { ...ipad, browserName: 'webkit', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true },
     },
     {
+      testIgnore: mobile,
       name: 'ipad-portrait',
       use: { ...ipad, browserName: 'webkit', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true },
+    },
+    {
+      // Match the initial screen so a resize to 390x844 emits a viewport change in WebKit.
+      name: 'iphone',
+      testMatch: mobile,
+      use: { ...devices['iPhone 14'], browserName: 'webkit', screen: { width: 390, height: 664 }, viewport: { width: 390, height: 664 } },
+    },
+    {
+      name: 'android',
+      testMatch: mobile,
+      use: { ...devices['Pixel 5'], browserName: 'chromium', viewport: { width: 360, height: 740 } },
     },
   ],
 });

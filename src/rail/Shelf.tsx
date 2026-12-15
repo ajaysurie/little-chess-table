@@ -74,6 +74,7 @@ export function Shelf(props: ShelfProps) {
       {buttons.map((b, i) => {
         const r = slots[i];
         if (!r) return null;
+        const inlineConfirm = b.key === 'new' && confirming && r.width < 60;
         const style: CSSProperties = { left: r.x, top: r.y, width: r.width, height: r.height };
         return (
           <div key={b.key} className={veiled?.includes(i) ? 'shelf-slot veiled' : 'shelf-slot'}>
@@ -87,7 +88,7 @@ export function Shelf(props: ShelfProps) {
               onPress={b.onPress}
             >
               <span className="round-grain" aria-hidden="true" />
-              {b.key === 'secrets' ? <Medallion size={Math.round(r.width * 0.76)} className="shelf-medallion" /> : b.icon}
+              {b.key === 'secrets' ? <Medallion size={Math.round(r.width * 0.76)} className="shelf-medallion" /> : inlineConfirm ? b.label : b.icon}
               {b.key === 'secrets' && <span className="medallion-sheen" aria-hidden="true" />}
             </Pressable>
             {b.key === 'secrets' && glint && !motionPrefs.reduced && (
@@ -105,7 +106,7 @@ export function Shelf(props: ShelfProps) {
               </span>
             ) : (
               b.key === 'new' &&
-              confirming && (
+              !inlineConfirm && confirming && (
                 <span className="shelf-chip" style={{ left: r.x + r.width / 2, top: r.y + r.height + 4 }}>
                   Start over?
                 </span>

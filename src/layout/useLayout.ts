@@ -43,7 +43,11 @@ export function readViewport(): ViewportReading {
     left: parseFloat(cs.paddingLeft) || 0,
   };
   const dvh = parseFloat(cs.height);
-  const height = Math.round(Number.isFinite(dvh) && dvh > 0 ? dvh : window.innerHeight);
+  // WebKit can keep both dvh and clientHeight at their old size when the URL bar moves.
+  // Require agreement with innerHeight so pinch zoom and the soft keyboard don't rescale the board.
+  const vv = window.visualViewport;
+  const visible = vv?.scale === 1 && Math.round(vv.height) === window.innerHeight;
+  const height = visible || !Number.isFinite(dvh) || dvh <= 0 ? window.innerHeight : Math.round(dvh);
   const width = Math.round(document.documentElement.clientWidth || window.innerWidth);
   return { width, height, insets };
 }
@@ -68,18 +72,23 @@ export function useLayout(): Layout {
   useEffect(() => {
     let frame = 0;
     const update = () => {
-      cancelAnimationFrame(frame);
+      if (frame) return;
       frame = requestAnimationFrame(() => {
+        frame = 0;
         const r = readViewport();
         setLayout((prev) => (sameReading(prev, r) ? prev : computeLayout(r.width, r.height, r.insets)));
       });
     };
+    // Safari can settle the dynamic viewport after the last toolbar resize event.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(getProbe());
     const vv = window.visualViewport;
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
     vv?.addEventListener('resize', update);
     update();
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', update);
       window.removeEventListener('orientationchange', update);

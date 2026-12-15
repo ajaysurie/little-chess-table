@@ -24,6 +24,7 @@ export interface PracticePegs {
 
 export interface OpponentRowProps {
   rect: Rect;
+  modeButton?: Rect;
   level: Level;
   /** "Sleepy Cub" */
   name: string;
@@ -42,20 +43,35 @@ export interface OpponentRowProps {
 const TOKEN = 56;
 const TOKEN_HIT = 60;
 
-export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen, practice, modeSwitch, maxRight }: OpponentRowProps) {
+export function OpponentRow({ rect, modeButton, level, name, status, onTokenTap, pickerOpen, practice, modeSwitch, maxRight }: OpponentRowProps) {
   const nameRef = useRef<HTMLDivElement>(null);
   const shownName = practice ? 'Practice' : name;
   // a long name steps down from Fraunces 25 rather than run under the knob
-  useFitFont(nameRef, shownName, 25, 19);
-  const textLeft = TOKEN + 14;
+  useFitFont(nameRef, shownName, modeButton ? 21 : 25, 19);
+  const token = modeButton ? 44 : TOKEN;
+  const hit = modeButton ? 48 : TOKEN_HIT;
+  const textLeft = token + (modeButton ? 10 : 14);
   const textWidth = Math.max(0, Math.min(rect.width, (maxRight ?? rect.x + rect.width) - rect.x) - textLeft);
   const style: CSSProperties = { ...rectStyle(rect) };
-  const place: CSSProperties = { width: TOKEN_HIT, height: TOKEN_HIT, left: (TOKEN - TOKEN_HIT) / 2, top: (rect.height - TOKEN_HIT) / 2 };
+  const place: CSSProperties = { width: hit, height: hit, left: (token - hit) / 2, top: (rect.height - hit) / 2 };
+  const toggle = !practice && modeSwitch && (
+    <button
+      type="button"
+      className={`mode-pill${modeSwitch.mode === 'grownup' ? ' grownup' : ''}`}
+      data-testid="mode-toggle"
+      style={modeButton && { ...rectStyle(modeButton), left: modeButton.x - rect.x, top: modeButton.y - rect.y }}
+      aria-label={`Currently ${modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'} mode. Tap to switch`}
+      title={modeSwitch.mode === 'grownup' ? 'Switch to Kid mode' : 'Switch to Grown-up mode'}
+      onClick={modeSwitch.onToggle}
+    >
+      {modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'}
+    </button>
+  );
   return (
     <div className="opponent-row" data-testid="opponent-row" style={style}>
       {practice ? (
         <span className="token-button" data-testid="level-token" style={place}>
-          <span className="token token-practice" style={{ width: TOKEN, height: TOKEN }}>
+          <span className="token token-practice" style={{ width: token, height: token }}>
             <span className="token-grain" />
             <ShieldIcon size={26} stroke={2.4} className="token-carving" />
           </span>
@@ -71,11 +87,11 @@ export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen,
           style={place}
           onPress={onTokenTap}
         >
-          <LevelToken level={level} size={TOKEN} />
+          <LevelToken level={level} size={token} />
         </Pressable>
       ) : (
         <span className="token-button" data-testid="level-token" style={place}>
-          <LevelToken level={level} size={TOKEN} />
+          <LevelToken level={level} size={token} />
         </span>
       )}
       <div className="opponent-text" style={{ left: textLeft, width: textWidth }}>
@@ -83,18 +99,7 @@ export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen,
           <div className="opponent-name" ref={nameRef}>
             {shownName}
           </div>
-          {!practice && modeSwitch && (
-            <button
-              type="button"
-              className={`mode-pill${modeSwitch.mode === 'grownup' ? ' grownup' : ''}`}
-              data-testid="mode-toggle"
-              aria-label={`Currently ${modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'} mode. Tap to switch`}
-              title={modeSwitch.mode === 'grownup' ? 'Switch to Kid mode' : 'Switch to Grown-up mode'}
-              onClick={modeSwitch.onToggle}
-            >
-              {modeSwitch.mode === 'grownup' ? 'Grown-up' : 'Kid'}
-            </button>
-          )}
+          {!modeButton && toggle}
         </div>
         {practice ? (
           <PegHoles filled={practice.filled} total={practice.total ?? 5} />
@@ -104,6 +109,7 @@ export function OpponentRow({ rect, level, name, status, onTokenTap, pickerOpen,
           </div>
         )}
       </div>
+      {modeButton && toggle}
     </div>
   );
 }

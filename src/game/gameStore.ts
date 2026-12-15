@@ -809,6 +809,8 @@ export const useGame = create<GameState>()((set, get) => {
   };
 
   const resetBoardEffects = () => ({
+    pickerOpen: false,
+    trayOpen: false,
     selected: null,
     promotion: null,
     wobble: null,
@@ -837,7 +839,7 @@ export const useGame = create<GameState>()((set, get) => {
     announcedOpenings = new Set<string>();
     activeLesson = lessonId ? { id: lessonId, plyIndex: 0 } : null;
     const record = newRecord(fen, colour, get().seed);
-    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, pickerOpen: false, cornerOpen: false });
+    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, cornerOpen: false });
     useCoach.getState().close();
     void (async () => {
       const e = engines();
@@ -951,7 +953,7 @@ export const useGame = create<GameState>()((set, get) => {
     const built = buildSet(pr, rng() * 1e9 >>> 0, lastPracticeFens);
     lastPracticeFens = built.positions.map((p) => p.fen);
     persist({ ...get().saved, practice: built.record as unknown as Saved['practice'] });
-    set({ machine: 'practice', badge: null, faceDown: null, demo: null, thinking: false, selected: null, trayOpen: false });
+    set({ machine: 'practice', badge: null, faceDown: null, demo: null, thinking: false, selected: null, pickerOpen: false, trayOpen: false });
     useCoach.getState().close();
     showPractice({ positions: built.positions, index: 0, filled: 0, tries: 0, helped: false, fen: '', phase: 'waiting', firstRightSaid: false, back: { machine: back } });
   };
@@ -1178,7 +1180,7 @@ export const useGame = create<GameState>()((set, get) => {
     },
 
     openTray(open) {
-      set({ trayOpen: open });
+      set({ trayOpen: open, pickerOpen: false });
     },
 
     replaySecret(kind) {
@@ -1229,7 +1231,7 @@ export const useGame = create<GameState>()((set, get) => {
     },
 
     togglePicker() {
-      set((s) => ({ pickerOpen: !s.pickerOpen }));
+      set((s) => ({ pickerOpen: !s.pickerOpen, trayOpen: false }));
     },
 
     pickLevel(level) {
@@ -1243,7 +1245,7 @@ export const useGame = create<GameState>()((set, get) => {
     },
 
     setCorner(open) {
-      set({ cornerOpen: open });
+      set({ cornerOpen: open, trayOpen: false, pickerOpen: false });
     },
 
     setMode(mode) {

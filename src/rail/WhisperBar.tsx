@@ -26,6 +26,7 @@ export function WhisperBar({ rect, share, score }: WhisperBarProps) {
     return () => clearTimeout(t);
   }, [tag]);
   const s = Math.max(0, Math.min(1, share));
+  const hit = Math.min(HIT, rect.x + rect.width + RIGHT_PAD);
   const tagTop = rect.height * (1 - s);
   return (
     <div
@@ -34,17 +35,17 @@ export function WhisperBar({ rect, share, score }: WhisperBarProps) {
       role="button"
       tabIndex={0}
       aria-label={`Score ${score}`}
-      style={{ left: rect.x + rect.width + RIGHT_PAD - HIT, top: rect.y, width: HIT, height: rect.height }}
+      style={{ left: rect.x + rect.width + RIGHT_PAD - hit, top: rect.y, width: hit, height: rect.height }}
       onClick={() => setTag((n) => n + 1)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') setTag((n) => n + 1);
       }}
     >
-      <span className="whisper-track" style={{ left: HIT - RIGHT_PAD - rect.width, width: rect.width }}>
+      <span className="whisper-track" style={{ left: hit - RIGHT_PAD - rect.width, width: rect.width }}>
         <span className="whisper-fill" style={{ transform: `scaleY(${s})` }} />
       </span>
       {tag > 0 && (
-        <span key={tag} className="whisper-tag" style={{ top: Math.max(0, Math.min(rect.height - 26, tagTop - 13)) }}>
+        <span key={tag} className="whisper-tag" style={{ top: Math.max(0, Math.min(rect.height - 26, tagTop - 13)), ...(rect.x < 70 && { left: hit, right: 'auto' }) }}>
           {score}
         </span>
       )}

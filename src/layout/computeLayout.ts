@@ -20,6 +20,8 @@ export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export type LayoutMode = 'landscape' | 'portrait';
 
 export interface LayoutRegions {
+  /** On phones the mode button shares the second row with the shelf. */
+  modeButton?: Rect;
   /** level token, name, status word */
   opponentRow: Rect;
   /** landscape: the spare height between the opponent row and the resting card (tiles, badge,
@@ -56,7 +58,7 @@ export interface LayoutRegions {
 
 export interface Layout {
   mode: LayoutMode;
-  /** below 600px wide: frame 10, top strip 72, no shelf labels */
+  /** below 600px wide: frame 10, two-row top strip, no shelf labels */
   compact: boolean;
   viewport: { width: number; height: number };
   insets: Insets;
@@ -97,7 +99,7 @@ const SHELF_LABELS = 20;
 
 // portrait
 const TOP_STRIP = 92;
-const TOP_STRIP_COMPACT = 86;
+const TOP_STRIP_COMPACT = 112;
 const PORTRAIT_GAP = 16;
 const PORTRAIT_CARD_MIN = 212;
 const PORTRAIT_CARD_MAX = 292;
@@ -222,11 +224,13 @@ function portrait(vw: number, vh: number, insets: Insets): Layout {
   const strip = compact ? TOP_STRIP_COMPACT : TOP_STRIP;
   const mLeft = Math.max(16, insets.left);
   const mRight = Math.max(16, insets.right);
-  const mBottom = Math.max(20, insets.bottom);
+  const mBottom = Math.max(compact ? 14 : 20, insets.bottom);
+  const gapBelowBoard = compact ? 10 : PORTRAIT_GAP;
+  const minCard = compact ? 220 : PORTRAIT_CARD_MIN;
 
-  // spec: S = floor((min(vw - 32, vh - 332) - 2 * frame) / 8), 332 = 92 strip + 20 gap + 200 card + 20 margin
+  // Reserve the card and safe margins before rounding down to whole-pixel squares.
   const availW = vw - mLeft - mRight;
-  const availH = vh - insets.top - strip - PORTRAIT_GAP - PORTRAIT_CARD_MIN - mBottom;
+  const availH = vh - insets.top - strip - gapBelowBoard - minCard - mBottom;
   const S = Math.max(MIN_SQUARE, Math.floor((Math.min(availW, availH) - 2 * frame) / 8));
   const B = 8 * S + 2 * frame;
   const boardX = mLeft + Math.floor((availW - B) / 2);
@@ -234,27 +238,34 @@ function portrait(vw: number, vh: number, insets: Insets): Layout {
 
   const board = rect(boardX, boardY, B, B);
   const field = rect(boardX + frame, boardY + frame, 8 * S, 8 * S);
-  const cardY = boardY + B + PORTRAIT_GAP;
-  const card = rect(boardX, cardY, B, Math.min(PORTRAIT_CARD_MAX, vh - mBottom - cardY));
+  // Short phones still get the full available width for text and touch targets.
+  const cardY = boardY + B + gapBelowBoard;
+  const card = rect(compact ? mLeft : boardX, cardY, compact ? availW : B, Math.min(compact ? 320 : PORTRAIT_CARD_MAX, vh - mBottom - cardY));
 
   const { knob, knobHit } = knobRects(vw, insets);
 
-  // top strip: opponent row on the left, four shelf buttons on the right (no labels), knob in the corner
-  const button = compact ? 52 : SHELF_BUTTON;
-  const gap = compact ? 12 : 18;
+  // On phones the opponent and settings share row one, mode and the shelf share row two.
+  // Leave 84px for "Grown-up" and four gaps, narrowing gaps last on the smallest screens.
+  const modeWidth = 84;
+  const button = compact ? clamp(Math.floor((availW - modeWidth) / 4) - 9, 44, 48) : SHELF_BUTTON;
+  const gap = compact ? clamp(Math.floor((availW - modeWidth - 4 * button) / 4), 6, 18) : 18;
   const shelfW = 4 * button + 3 * gap;
-  const shelfRight = knob.x - 12;
-  const shelfY = insets.top + Math.round((strip - button) / 2);
+  const shelfRight = compact ? vw - mRight : knob.x - 12;
+  const shelfY = insets.top + (compact ? 80 - button / 2 : Math.round((strip - button) / 2));
   const shelf = rect(shelfRight - shelfW, shelfY, shelfW, button);
+  const modeButton = compact ? rect(mLeft, shelfY, Math.min(110, shelf.x - gap - mLeft), button) : undefined;
   const shelfButtons: Rect[] = [];
   for (let i = 0; i < 4; i++) shelfButtons.push(rect(shelf.x + i * (button + gap), shelfY, button, button));
 
-  const rowY = insets.top + (compact ? 6 : 6);
-  const oppH = compact ? 48 : OPPONENT_ROW;
-  const opponentRow = rect(boardX, rowY, shelf.x - 12 - boardX, oppH);
-  // the opponent's captures sit in a row cleanly underneath the name + status word
+  const rowY = insets.top + 6;
+  const opponentRow = compact
+    ? rect(mLeft, rowY, Math.min(216, knobHit.x - mLeft - 68), 46)
+    : rect(boardX, rowY, shelf.x - 12 - boardX, OPPONENT_ROW);
   const nameX = boardX + OPPONENT_ROW + 14;
-  const capturedOpponent = rect(nameX, rowY + oppH + 2, Math.max(0, shelf.x - 12 - nameX), CAPTURED_ROW);
+  const captureX = opponentRow.x + opponentRow.width + 4;
+  const capturedOpponent = compact
+    ? rect(captureX, rowY + 10, knobHit.x - captureX - 4, CAPTURED_ROW)
+    : rect(nameX, rowY + OPPONENT_ROW + 2, shelf.x - 12 - nameX, CAPTURED_ROW);
 
   // card: owl window on the left, then the line and the Ask button on the right
   const owlW = Math.min(PORTRAIT_OWL, Math.round(B * 0.3));
@@ -278,8 +289,11 @@ function portrait(vw: number, vh: number, insets: Insets): Layout {
     rail: rect(0, insets.top, vw, strip),
     regions: {
       opponentRow,
+      modeButton,
       quietZone: cardLine,
-      badge: rect(Math.round(vw / 2 - 170), insets.top + Math.round((strip - 84) / 2), 340, 84),
+      badge: compact
+        ? rect(mLeft, insets.top + 14, Math.min(340, knobHit.x - mLeft - 8), 84)
+        : rect(Math.round(vw / 2 - 170), insets.top + Math.round((strip - 84) / 2), 340, 84),
       card,
       cardOwl: rect(card.x, card.y, owlW, card.height),
       cardLine,

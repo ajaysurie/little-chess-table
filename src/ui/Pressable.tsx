@@ -39,6 +39,7 @@ export function Pressable({ onPress, kid, testId, sound = true, className, disab
       onPointerUp={release}
       onPointerLeave={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
       onClick={() => {
         if (!disabled) onPress?.();
       }}

@@ -1,6 +1,6 @@
 // DOM adapter for the tap-and-drag machine (DESIGN.md 4.1, 4.2, 9.7 trap 8): pointer events on the
 // board, setPointerCapture, one pointer at a time, pointercancel sends the piece home.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Color, PieceSymbol, Square } from '../chess/types';
 import { PointerMachine } from './pointerMachine';
@@ -9,6 +9,8 @@ import type { BoardSound, LegalTarget, Point } from './types';
 
 export interface PointerMovesOptions {
   S: number;
+  x: number;
+  y: number;
   orientation: Color;
   /** false during the opponent's turn, a demo, or anything else that owns the board */
   interactive: boolean;
@@ -172,9 +174,10 @@ export function usePointerMoves(
     // the listeners read the latest options through refs
   }, [boardRef, fieldRef]);
 
-  // a board that stops being interactive mid-drag sends the piece home
-  useEffect(() => {
-    if (options.interactive || !machine.current?.active) return;
+  // A resize invalidates both the cached field origin and the drag targets.
+  // Cancel before the next pointer event, just as when the board becomes inactive.
+  useLayoutEffect(() => {
+    if (!machine.current?.active) return;
     const actions = machine.current.cancel();
     for (const a of actions) {
       if (a.type === 'return') {
@@ -186,7 +189,7 @@ export function usePointerMoves(
         opts.current.onSelect(a.square);
       }
     }
-  }, [options.interactive]);
+  }, [options.interactive, options.S, options.x, options.y, options.orientation]);
 
   return state;
 }

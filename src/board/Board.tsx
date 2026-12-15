@@ -277,6 +277,8 @@ export function Board(props: BoardProps) {
   );
   const pointer = usePointerMoves(boardRef, fieldRef, {
     S,
+    x,
+    y,
     orientation,
     interactive: props.interactive && !blocked,
     selected,

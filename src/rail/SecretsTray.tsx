@@ -48,8 +48,10 @@ export interface SecretsTrayProps {
 
 export function SecretsTray({ rect, arrangement, secrets, stamps, onReplay, onClose, exiting }: SecretsTrayProps) {
   const row = arrangement === 'row';
-  const medal = row ? Math.min(64, Math.floor((rect.width - 36 - 5 * 12) / 6) - 10) : Math.min(82, Math.floor((rect.width - 36 - 12) / 2) - 28);
-  const grid: CSSProperties = { gridTemplateColumns: `repeat(${row ? 6 : 2}, 1fr)` };
+  const columns = row ? (rect.width < 540 ? 3 : 6) : 2;
+  const cell = Math.floor((rect.width - 38 - (columns - 1) * 12) / columns);
+  const medal = Math.min(row ? 64 : 82, cell - (row ? 12 : 28));
+  const grid: CSSProperties = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
   const close = (
     <Pressable className="wood-round tray-close" kid testId="tray-close" aria-label="Close" onPress={onClose}>
       <span className="round-grain" aria-hidden="true" />

@@ -651,3 +651,35 @@
     transition-duration: 1ms;
   }
 }
+
+@media (max-width: 599px) {
+  .corner.portrait .corner-scroll {
+    display: block;
+  }
+
+  .corner.portrait .corner-head {
+    padding: 14px 18px 10px;
+  }
+
+  .corner .seg,
+  .corner .slider {
+    height: 44px;
+  }
+
+  .corner .switch::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
+.who-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slider {
+  min-width: 0;
+  margin: 0;
+}

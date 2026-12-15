@@ -2431,7 +2431,8 @@
   flex-direction: column;
   gap: 2px;
   padding: 5px 4px;
-  min-height: 52px;
+  min-height: 66px;
+  min-width: 0;
 }
 
 .dock-label {
@@ -2447,8 +2448,9 @@
 }
 
 .dock.compact .dock-label {
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 13px;
+  line-height: 16px;
+  text-wrap: balance;
 }
 
 /* Primary hero: Forest Green ("What do I do now?" / "Best move?") */
@@ -2512,7 +2514,13 @@
   line-height: 18px;
 }
 
+.dock-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .dock-voice {
+  flex: 1;
   border: 0;
   border-radius: 16px;
   min-height: 46px;
@@ -2717,4 +2725,238 @@
   font-size: 11px;
   line-height: 13px;
   color: var(--ink-soft, #6b5644);
+}
+
+/* The six levels use the card's space without compressing the coach or dock. */
+.level-picker {
+  display: grid;
+  align-items: center;
+  padding: 12px;
+}
+
+.rail-stack .level-picker {
+  inset: 0;
+}
+
+.portrait .level-picker .picker-cell {
+  padding: 5px 2px;
+  gap: 4px;
+}
+
+/* Phone portrait: keep the two rows of controls clear of the board. */
+.portrait.compact .opponent-name {
+  line-height: 24px;
+}
+
+.portrait.compact .opponent-status {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.portrait.compact .mode-pill {
+  position: absolute;
+  padding: 0 4px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+
+.portrait.compact:has(.badge-wrap) :is(.opponent-row, .captured, .shelf-slot) {
+  visibility: hidden;
+}
+
+.portrait.compact .badge-title {
+  font-size: 20px;
+}
+
+.portrait.compact .shelf-button.confirming {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+}
+
+.portrait.compact .tray {
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.portrait.compact .tray-title {
+  font-size: 22px;
+}
+
+.portrait.compact .tray-hollows {
+  row-gap: 8px;
+}
+
+.portrait.compact .tray-name {
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.portrait.compact .dock-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.portrait.compact .coach-card-portrait-col {
+  display: contents;
+}
+
+.portrait.compact .coach-card-owl {
+  align-self: center;
+  transition: none;
+}
+
+.portrait.compact .coach-card-portrait-top {
+  justify-content: safe center;
+  scrollbar-width: thin;
+}
+
+.portrait.compact .coach-card-portrait-top :is(.coach-line.portrait, .coach-idle-hint) {
+  font-size: 15px;
+  line-height: 20px;
+  margin: 0;
+}
+
+.portrait.compact .coach-card-portrait-foot {
+  grid-column: 1 / -1;
+  position: relative;
+}
+
+.portrait.compact .voice-toggle {
+  width: 44px;
+  height: 44px;
+  inset: auto 0 0 auto;
+}
+
+.portrait.compact .voice-toggle::after {
+  content: none;
+}
+
+.portrait.compact .coach-card-portrait-foot:has(.voice-toggle:only-child) {
+  min-height: 44px;
+}
+
+.portrait.compact .coach-card-portrait-foot:has(.prompt-flow) {
+  padding-right: 52px;
+}
+
+.portrait.compact .prompt-flow .wood-pill {
+  min-width: 0;
+  height: 60px;
+  white-space: normal;
+  text-wrap: balance;
+  padding: 0 8px;
+  font-size: 15px;
+  line-height: 18px;
+  border-radius: 18px;
+}
+
+.portrait.compact .coach-card-portrait-foot:has(.prompt-flow) .voice-toggle {
+  bottom: 8px;
+}
+
+.dock.compact,
+.dock.compact .dock-grid {
+  gap: 6px;
+}
+
+.dock.compact .dock-grid .dock-btn.hero {
+  flex: 1;
+}
+
+.portrait.compact .dock-layout:has(.concept-wrap):not(:has(button.owl-hit)) .coach-card-owl {
+  display: none;
+}
+
+.portrait.compact .dock-layout:has(.concept-wrap):not(:has(button.owl-hit)) .coach-card-portrait-top {
+  grid-column: 1 / -1;
+}
+
+.portrait.compact .concept-chip {
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+.dock.compact .four .dock-btn {
+  flex-direction: row;
+  gap: 6px;
+}
+
+.dock.compact .dock-voice {
+  min-height: 44px;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+.dock.compact .dock-actions {
+  margin-right: 50px;
+}
+
+.dock.compact .chip-actions > button {
+  height: 44px;
+  padding: 0 7px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.dock.compact .dock-actions:has(.chip-actions) .dock-voice {
+  font-size: 13px;
+  line-height: 15px;
+  gap: 4px;
+}
+
+.dock.compact .dock-actions:has(.portrait-followup) .watch-pill svg {
+  display: none;
+}
+
+.portrait.compact .setup .coach-card-owl {
+  grid-row: 1 / -1;
+  margin-bottom: 50px;
+}
+
+.portrait.compact .setup .voice-toggle {
+  inset: 100% auto auto calc(50% - 22px);
+  margin-top: 4px;
+}
+
+.portrait.compact .setup .coach-card-portrait-foot {
+  grid-column: 2;
+}
+
+.portrait.compact .setup .coach-card-portrait-top {
+  text-align: center;
+}
+
+.portrait.compact .opening-launch-btn,
+.portrait.compact .opening-picker-back {
+  min-height: 44px;
+}
+
+.portrait.compact .setup:has(.opening-picker) :is(.coach-card-owl, .coach-card-portrait-top) {
+  display: none;
+}
+
+.portrait.compact .setup:has(.opening-picker) .coach-card-portrait-foot {
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: center;
+}
+
+.portrait.compact .opening-picker-title {
+  font-size: 19px;
+}
+
+.portrait.compact .opening-picker-back {
+  padding: 0 16px;
+}
+
+.portrait.compact .opening-picker-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.portrait.compact .opening-pill {
+  min-height: 44px;
+  padding: 4px;
 }

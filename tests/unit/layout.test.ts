@@ -150,15 +150,26 @@ describe('layout placement', () => {
     expect(overlaps(r.capturedOpponent, r.opponentRow)).toBe(false);
   });
 
-  it('below 600 wide: frame 10, top strip 86, captured pieces never overlap opponent row', () => {
-    const l = computeLayout(390, 844);
+  it.each([[360, 740], [375, 667], [390, 664], [390, 844]])('phone %i x %i keeps two distinct rows above the board', (width, height) => {
+    const l = computeLayout(width, height, { top: 0, right: 0, bottom: 34, left: 0 });
+    const r = l.regions;
     expect(l.compact).toBe(true);
     expect(l.frame).toBe(10);
-    expect(l.board.y).toBe(86);
-    expect(l.regions.shelfLabels).toBeNull();
+    expect(r.shelfLabels).toBeNull();
+    expect(r.opponentRow.width).toBeGreaterThanOrEqual(200);
+    expect(r.card.width).toBe(width - 32);
+    expect(r.card.height).toBeGreaterThanOrEqual(220);
+    expect(r.card.y + r.card.height).toBeLessThanOrEqual(height - 34);
+    const controls = [r.opponentRow, r.modeButton!, ...r.shelfButtons, r.knobHit];
+    for (const control of controls) {
+      expect(Math.min(control.width, control.height)).toBeGreaterThanOrEqual(44);
+      expect(inside(control, l.rail)).toBe(true);
+      for (const other of [...controls, r.capturedOpponent, l.board]) {
+        if (control !== other) expect(overlaps(control, other)).toBe(false);
+      }
+    }
     expect(inside(l.board, viewport(l))).toBe(true);
-    expect(inside(l.regions.card, viewport(l))).toBe(true);
-    expect(overlaps(l.regions.capturedOpponent, l.regions.opponentRow)).toBe(false);
+    expect(overlaps(l.board, r.card)).toBe(false);
   });
 
   it('safe-area insets widen the outer margins without changing the iPad numbers', () => {

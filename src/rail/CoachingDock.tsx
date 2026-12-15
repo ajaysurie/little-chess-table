@@ -1,12 +1,13 @@
 // Always-visible, color-coded coaching controls: one unmistakable hero button ("What do I do now?"),
 // distinct secondary buttons ("Explain Black's move", "Is my piece safe?"), and a voice "Ask Ollie" button.
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { BulbIcon, LookIcon, MicIcon, PathIcon, ShieldTickIcon, TargetIcon } from '../ui/icons';
 import type { IconProps } from '../ui/icons';
 import { Pressable } from '../ui/Pressable';
 import type { TileIcon, TileId, TileSpec } from './railLogic';
 
 export interface CoachingDockProps {
+  children?: ReactNode;
   tiles: readonly TileSpec[];
   layout: 'landscape' | 'portrait';
   compact?: boolean;
@@ -42,6 +43,7 @@ function toneFor(id: TileId): string {
 }
 
 export function CoachingDock({
+  children,
   tiles,
   layout,
   compact = false,
@@ -76,17 +78,20 @@ export function CoachingDock({
           );
         })}
       </div>
-      <Pressable
-        className={`dock-voice${listening ? ' listening' : ''}`}
-        testId="ask-voice"
-        aria-pressed={listening}
-        aria-label={listening ? 'Stop listening' : 'Ask Ollie by voice'}
-        onPress={onVoiceTap}
-      >
-        <span className="pill-grain" aria-hidden="true" />
-        <MicIcon size={19} stroke={2.2} />
-        <span className="dock-voice-label">{voiceLabel}</span>
-      </Pressable>
+      <div className="dock-actions">
+        <Pressable
+          className={`dock-voice${listening ? ' listening' : ''}`}
+          testId="ask-voice"
+          aria-pressed={listening}
+          aria-label={listening ? 'Stop listening' : 'Ask Ollie by voice'}
+          onPress={onVoiceTap}
+        >
+          <span className="pill-grain" aria-hidden="true" />
+          <MicIcon size={19} stroke={2.2} />
+          <span className="dock-voice-label">{voiceLabel}</span>
+        </Pressable>
+        {children}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // the Ask Ollie button (or a coach prompt in its place), the shelf, the captured pieces, the whisper
 // bar, the secret badge and tray, and the Grown-Up knob and corner. Presentational: every value comes
 // in through props and every action goes out through a callback. Each piece sits at its rect from
-// computeLayout, so the board is never covered and the rail never shifts sideways.
+// computeLayout. On phones Settings and the notebook expand over the board until dismissed.
 //
 // Landscape: a column to the right of the board. The card is anchored at its bottom and grows upward
 // into the quiet zone, which holds whatever is temporary (tiles, badge, picker, Grown-Up moves).
@@ -25,10 +25,11 @@ import { UiSoundProvider } from '../ui/sound';
 import { AskButton } from './AskButton';
 import type { AskButtonProps } from './AskButton';
 import { CapturedColumn } from './CapturedColumn';
-import { CoachCard, FollowUpButton, QUIET_TOP_GAP } from './CoachCard';
+import { CoachActions, CoachCard, FollowUpButton, QUIET_TOP_GAP } from './CoachCard';
 import type { FollowUp, OwlMotion } from './CoachCard';
 import { CoachingDock } from './CoachingDock';
 import type { CoachingDockProps } from './CoachingDock';
+import { OpponentPicker } from './OpponentPicker';
 import { OpponentRow } from './OpponentRow';
 import type { OpponentStatus, PracticePegs } from './OpponentRow';
 import { PromptButtons } from './PromptButtons';
@@ -102,7 +103,7 @@ export function Rail(props: RailProps) {
   const covered = !!props.tray || props.knob.open;
   return (
     <UiSoundProvider play={props.onSound}>
-      <div className={`rail-root ${props.layout.mode}${covered ? ' covered' : ''}`} data-mode={props.mode}>
+      <div className={`rail-root ${props.layout.mode}${props.layout.compact ? ' compact' : ''}${covered ? ' covered' : ''}`} data-mode={props.mode}>
         {props.layout.mode === 'landscape' ? <LandscapeRail {...props} /> : <PortraitRail {...props} />}
       </div>
     </UiSoundProvider>
@@ -143,28 +144,36 @@ function LandscapeRail(p: RailProps) {
     const stackTop = r.opponentRow.y + r.opponentRow.height + 10;
     const stackHeight = Math.max(200, r.shelf.y - 12 - stackTop);
     const tight = stackHeight < 470;
-    const hasTemp = !!(q.picker || q.ladder || q.faceDown);
+    const hasTemp = !!(q.ladder || q.faceDown);
     return (
       <>
         <OpponentRow rect={r.opponentRow} {...p.opponent} modeSwitch={modeSwitch} pickerOpen={!!q.picker} maxRight={r.knobHit.x - 8} />
         <div className={`rail-stack${tight ? ' tight' : ''}`} style={{ left: rail.x, top: stackTop, width: rail.width, height: stackHeight }}>
-          {q.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + 4, flex: 'none' }} />}
-          {hasTemp && (
-            <div className="stack-temp">
-              <QuietItems q={{ picker: q.picker, ladder: q.ladder, faceDown: q.faceDown }} width={rail.width} arrangement="grid" />
+          {q.picker ? (
+            <div className="coach-card level-picker">
+              <OpponentPicker {...q.picker} width={rail.width - 24} />
             </div>
+          ) : (
+            <>
+              {q.badge && <div className="badge-space" style={{ height: BADGE_HEIGHT + 4, flex: 'none' }} />}
+              {hasTemp && (
+                <div className="stack-temp">
+                  <QuietItems q={{ ladder: q.ladder, faceDown: q.faceDown }} width={rail.width} arrangement="grid" />
+                </div>
+              )}
+              {q.grownup && (
+                <div className="stack-grownup">
+                  <GrownupInfo info={q.grownup} exiting={false} columns={2} room={tight ? 116 : 148} />
+                </div>
+              )}
+              <CoachCard layout={L} mode={p.mode} {...p.card} inFlow tight={tight} />
+              {p.prompt ? (
+                <PromptButtons arrangement="stack" main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
+              ) : p.dock ? (
+                <CoachingDock {...p.dock} layout="landscape" tight={tight} />
+              ) : null}
+            </>
           )}
-          {q.grownup && (
-            <div className="stack-grownup">
-              <GrownupInfo info={q.grownup} exiting={false} columns={2} room={tight ? 116 : 148} />
-            </div>
-          )}
-          <CoachCard layout={L} mode={p.mode} {...p.card} inFlow tight={tight} />
-          {p.prompt ? (
-            <PromptButtons arrangement="stack" main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
-          ) : p.dock ? (
-            <CoachingDock {...p.dock} layout="landscape" tight={tight} />
-          ) : null}
         </div>
         <Shelf {...p.shelf} slots={shelf.slots} labelTop={r.shelfLabels ? r.shelfLabels.y : null} hidden={false} secretsGlintKey={glint} />
         <Shared
@@ -214,6 +223,11 @@ function PortraitRail(p: RailProps) {
   const veiled = r.shelfButtons.flatMap((b, i) => (underBadge(b) ? [i] : []));
 
   if (p.dock !== undefined) {
+    const dockActions = L.compact && !!p.dock && !p.prompt && !p.card.sidePicker;
+    // Keep the sheet anchored through its exit animation. Only the header and knob remain above it.
+    const overlay = r.modeButton
+      ? { ...r.card, y: r.modeButton.y, height: r.card.y + r.card.height - r.modeButton.y }
+      : r.card;
     const footer = p.prompt ? (
       <PromptButtons arrangement={p.prompt.second ? 'row' : 'stack'} main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
     ) : p.card.sidePicker ? (
@@ -221,10 +235,12 @@ function PortraitRail(p: RailProps) {
         <SidePicker onPick={(side) => p.card.sidePicker?.onPick(side)} onPickOpening={p.card.sidePicker.onPickOpening} size={62} gap={28} />
       </div>
     ) : p.dock ? (
-      <CoachingDock {...p.dock} layout="portrait" compact={L.compact} />
+      <CoachingDock {...p.dock} layout="portrait" compact={L.compact}>
+        {dockActions && <CoachActions onWatch={p.card.onWatch} followUp={p.card.followUp} />}
+      </CoachingDock>
     ) : null;
 
-    const hasTemp = !!(q.picker || q.ladder || q.faceDown);
+    const hasTemp = !!(q.ladder || q.faceDown);
     const modeSwitch =
       !p.opponent.practice && p.corner
         ? { mode: p.mode, onToggle: () => p.corner?.onMode(p.mode === 'kid' ? 'grownup' : 'kid') }
@@ -235,21 +251,35 @@ function PortraitRail(p: RailProps) {
           rect={r.opponentRow}
           {...p.opponent}
           modeSwitch={modeSwitch}
+          modeButton={r.modeButton}
           pickerOpen={!!q.picker}
-          maxRight={(q.badge ? Math.min(r.shelf.x, r.badge.x) : r.shelf.x) - GAP}
+          maxRight={L.compact ? undefined : (q.badge ? Math.min(r.shelf.x, r.badge.x) : r.shelf.x) - GAP}
         />
         <Shelf {...p.shelf} slots={r.shelfButtons} labelTop={null} inactive={covers} veiled={veiled} secretsGlintKey={glint} />
-        <CoachCard layout={L} mode={p.mode} {...p.card} sidePicker={null} portraitFooter={footer}>
-          {hasTemp ? (
-            <QuietItems q={{ picker: q.picker, ladder: q.ladder, faceDown: q.faceDown }} width={r.cardLine.width} arrangement="row" room={76} showField={false} />
-          ) : q.grownup && !p.card.line ? (
-            <GrownupInfo info={q.grownup} exiting={false} columns={3} room={84} compact />
-          ) : null}
-        </CoachCard>
+        {q.picker ? (
+          <div className="coach-card level-picker" style={rectStyle(r.card)}>
+            <OpponentPicker {...q.picker} width={r.card.width - 24} tokenSize={44} />
+          </div>
+        ) : (
+          <CoachCard
+            layout={L}
+            mode={p.mode}
+            {...p.card}
+            onWatch={dockActions ? null : p.card.onWatch}
+            followUp={dockActions ? null : p.card.followUp}
+            portraitFooter={footer}
+          >
+            {hasTemp ? (
+              <QuietItems q={{ ladder: q.ladder, faceDown: q.faceDown }} width={r.cardLine.width} arrangement="row" room={76} showField={false} />
+            ) : q.grownup && !p.card.line && (!L.compact || q.grownup.opening || q.grownup.moves?.moves.length) ? (
+              <GrownupInfo info={q.grownup} exiting={false} columns={L.compact ? 1 : 3} room={84} compact />
+            ) : null}
+          </CoachCard>
+        )}
         <Shared
           p={p}
           badgeRect={r.badge}
-          overlayRect={r.card}
+          overlayRect={overlay}
           trayArrangement="row"
           shelfTarget={r.shelfButtons[2]}
           onGlint={bumpGlint}
@@ -342,7 +372,7 @@ function Shared({
 }: {
   p: RailProps;
   badgeRect: Rect;
-  /** where the tray and the corner lie: the rail, or the portrait card */
+  /** The rail, portrait card, or expanded phone sheet. */
   overlayRect: Rect;
   trayArrangement: 'grid' | 'row';
   /** the Secrets button the badge tucks into */

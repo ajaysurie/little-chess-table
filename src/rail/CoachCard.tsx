@@ -141,6 +141,25 @@ function ConceptBadge({ concept, mode }: { concept: ConceptChip; mode: Mode }) {
   );
 }
 
+export function CoachActions({ onWatch, followUp }: Pick<CoachCardProps, 'onWatch' | 'followUp'>) {
+  if (!onWatch && !followUp) return null;
+  return (
+    <div className="chip-actions">
+      {onWatch && (
+        <Pressable className="watch-pill" testId="watch-why" aria-label="Watch the moves on the board" onPress={onWatch}>
+          <PlayIcon size={12} stroke={2.4} />
+          <span>Watch</span>
+        </Pressable>
+      )}
+      {followUp && (
+        <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
+          {followUp.label}
+        </Pressable>
+      )}
+    </div>
+  );
+}
+
 /** Landscape card inside a flex rail stack: automatically fills spare height and never overlaps dock or overlays. */
 function FlowLandscapeCard({
   layout,
@@ -170,21 +189,7 @@ function FlowLandscapeCard({
         {(concept || followUp || onWatch) && (
           <div className="portrait-chip-row">
             {concept && <ConceptBadge concept={concept} mode={mode} />}
-            {(onWatch || followUp) && (
-              <div className="chip-actions">
-                {onWatch && (
-                  <Pressable className="watch-pill" testId="watch-why" aria-label="Watch the moves on the board" onPress={onWatch}>
-                    <PlayIcon size={12} stroke={2.4} />
-                    <span>Watch</span>
-                  </Pressable>
-                )}
-                {followUp && (
-                  <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
-                    {followUp.label}
-                  </Pressable>
-                )}
-              </div>
-            )}
+            <CoachActions onWatch={onWatch} followUp={followUp} />
           </div>
         )}
         {line ? (
@@ -313,36 +318,29 @@ function PortraitCard({
   children,
   portraitBody,
   portraitFooter,
+  sidePicker,
 }: CoachCardProps) {
   const card = layout.regions.card;
-  const owlW = layout.viewport.width < 520 ? Math.min(112, Math.round(card.width * 0.28)) : Math.min(184, layout.regions.cardOwl.width);
-  if (portraitFooter) {
+  if (portraitFooter !== undefined) {
+    const compact = layout.compact;
+    const setup = compact && !!sidePicker;
+    const owlW = compact ? (setup ? Math.round(card.width * 0.34) : 70) : Math.min(184, layout.regions.cardOwl.width);
+    // Leave space for card padding, the question grid and the voice row.
+    const room = card.height - (mode === 'grownup' ? 168 : 140);
+    const owlH = !compact ? card.height : setup ? Math.min(owlW * 1.25, card.height - 68) : Math.min(100, room);
+    const voice = onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />;
     return (
-      <div className="coach-card portrait dock-layout" data-testid="coach-card" data-mode={mode} style={rectStyle(card)}>
-        <div className="coach-card-owl" style={{ width: owlW, height: card.height }}>
-          <OwlWindow width={owlW} height={card.height} {...owl} />
-          {onToggleVoice && <VoiceToggleButton on={voiceOn} onToggle={onToggleVoice} />}
+      <div className={`coach-card portrait dock-layout${setup ? ' setup' : ''}`} data-testid="coach-card" data-mode={mode} style={rectStyle(card)}>
+        <div className="coach-card-owl" style={{ width: owlW, height: owlH }}>
+          <OwlWindow width={owlW} height={owlH} {...owl} />
+          {(!compact || setup) && voice}
         </div>
         <div className="coach-card-portrait-col">
-          <div className="coach-card-portrait-top">
+          <div className="coach-card-portrait-top" key={lineKey}>
             {(concept || followUp || onWatch) && (
               <div className="portrait-chip-row">
                 {concept && <ConceptBadge concept={concept} mode={mode} />}
-                {(onWatch || followUp) && (
-                  <div className="chip-actions">
-                    {onWatch && (
-                      <Pressable className="watch-pill" testId="watch-why" aria-label="Watch the moves on the board" onPress={onWatch}>
-                        <PlayIcon size={12} stroke={2.4} />
-                        <span>Watch</span>
-                      </Pressable>
-                    )}
-                    {followUp && (
-                      <Pressable className="portrait-followup" testId="follow-up" onPress={followUp.onPress}>
-                        {followUp.label}
-                      </Pressable>
-                    )}
-                  </div>
-                )}
+                <CoachActions onWatch={onWatch} followUp={followUp} />
               </div>
             )}
             {line ? (
@@ -356,7 +354,10 @@ function PortraitCard({
             )}
             {children && <div className="card-quiet">{children}</div>}
           </div>
-          <div className="coach-card-portrait-foot">{portraitFooter}</div>
+          <div className="coach-card-portrait-foot">
+            {portraitFooter}
+            {compact && !setup && voice}
+          </div>
         </div>
       </div>
     );
