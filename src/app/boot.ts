@@ -8,7 +8,7 @@ import type { SpeakerMode } from '../coach/voice/speak';
 import { enginesReady, startEngines, enginesIfStarted } from '../engine/appEngines';
 import { setOpeningTable } from '../chess/openings';
 import type { OpeningTable } from '../chess/openings';
-import { boardFen, flushSaved, useGame } from '../game/gameStore';
+import { boardFen, flushSaved, ollieOn, useGame } from '../game/gameStore';
 import { currentFen } from '../game/history';
 import { installTestHooks } from '../test/hooks';
 import { initMic, loadVoices } from './voice';
@@ -44,6 +44,7 @@ export function boot(): void {
           lastOpponentMove: lastOpp ? { fenBefore: lastOpp.fenBefore, uci: lastOpp.uci, gift: !!lastOpp.gift } : undefined,
           speak: st.settings.speak,
           inGame: !!rec && !st.practice && st.machine !== 'setup',
+          present: ollieOn(st),
           llm: test ? { provider: 'none' } : (st.saved.llm as LlmSettings),
         };
       },

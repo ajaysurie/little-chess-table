@@ -15,6 +15,8 @@ export interface CoachingDockProps {
   tight?: boolean;
   thinking?: boolean;
   listening?: boolean;
+  /** a friend is to move: the questions wait for the side Ollie helps */
+  resting?: boolean;
   onTile(id: TileId): void;
   onVoiceTap(): void;
 }
@@ -50,6 +52,7 @@ export function CoachingDock({
   tight = false,
   thinking = false,
   listening = false,
+  resting = false,
   onTile,
   onVoiceTap,
 }: CoachingDockProps) {
@@ -68,7 +71,7 @@ export function CoachingDock({
               className={`dock-btn ${toneFor(t.id)}${isHero ? ' hero' : ''}`}
               kid
               testId={`tile-${t.id}`}
-              disabled={t.disabled}
+              disabled={t.disabled || resting}
               onPress={() => onTile(t.id)}
             >
               <span className="pill-grain" aria-hidden="true" />
@@ -83,6 +86,7 @@ export function CoachingDock({
           className={`dock-voice${listening ? ' listening' : ''}`}
           testId="ask-voice"
           aria-pressed={listening}
+          disabled={resting}
           aria-label={listening ? 'Stop listening' : 'Ask Ollie by voice'}
           onPress={onVoiceTap}
         >

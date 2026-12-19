@@ -119,3 +119,31 @@ test('a viewport resize cancels a held piece and the next touch works', async ({
   await expect(page.getByTestId('shelf-new')).toHaveText('Start over?');
   await checkControls(page);
 });
+
+test('phone friend game: start card, play, Ollie waiting and the result all fit', async ({ app, page }) => {
+  if (app.project === 'iphone') await page.setViewportSize({ width: 375, height: 667 });
+  await app.open();
+  await page.evaluate(() => document.fonts.ready);
+  const tap = (id: string) => page.getByTestId(id).tap();
+  await app.shot('39-computer-setup');
+  await tap('play-friend');
+  await app.shot('40-friend-setup');
+  await checkControls(page);
+  await tap('ollie-helps');
+  await app.shot('41-friend-setup-ollie');
+  await checkControls(page);
+  await tap('side-w');
+  await app.tapMove('f2', 'f3');
+  await app.waitMachine('friendTurn');
+  await app.shot('42-friend-ollie-waits');
+  await tap('knob');
+  await tap('set-ollie');
+  await tap('knob');
+  await expect(page.getByTestId('table-card')).toBeVisible();
+  await app.shot('43-friend-play');
+  await checkControls(page);
+  for (const [from, to] of [['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) await app.tapMove(from, to);
+  await app.waitMachine('gameOver');
+  await app.shot('44-friend-mate');
+  await checkControls(page);
+});

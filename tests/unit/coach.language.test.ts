@@ -9,7 +9,7 @@ const SECRETS: SecretKind[] = ['castling', 'enPassant', 'promotion', 'fork', 'pi
 const PIECE_SLOTS = ['piece', 'attacker', 'guard', 'victim', 'behind', 'captured', 'promotion'];
 
 function kidSlots(piece: string, opp: string, secret: string): Record<string, string> {
-  const slots: Record<string, string> = { opp, name: 'Alex', count: 'three', secret, chip: 'Fork', line: 'Attack two pieces.' };
+  const slots: Record<string, string> = { opp, side: opp, name: 'Alex', count: 'three', secret, chip: 'Fork', line: 'Attack two pieces.' };
   for (const s of PIECE_SLOTS) slots[s] = piece;
   return slots;
 }

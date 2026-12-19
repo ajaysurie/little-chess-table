@@ -19,6 +19,8 @@ export const NO_LINE: LineId = '';
 const BASE: Record<string, LineDef> = {
   // Appendix B
   'game.greet': { kid: 'Hello, {name}. Which pieces do you want?', grownup: 'Which side?' },
+  'game.greet.friend': { kid: 'Which pieces do you want? I will help your side.', grownup: 'Which side? I will help that side only.' },
+  'game.friendWin': { kid: 'Checkmate. {side} wins.', grownup: 'Checkmate. {side} wins.' },
   'game.win': { kid: 'Checkmate. You won, {name}.', grownup: 'Checkmate. Well played.' },
   'game.loss': { kid: 'Checkmate. Good game, {name}.', grownup: 'Checkmate. Review the turning points?' },
   'game.stalemate': {

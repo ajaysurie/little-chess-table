@@ -21,7 +21,8 @@ import {
   toSaved,
   turnOf,
 } from './history';
-import type { GameRecord, GameResult, PieceCode, Ply } from './history';
+import type { GameRecord, GameResult, Opponent, PieceCode, Ply } from './history';
+import { SIDE_NAME } from './tableTalk';
 import { createSaver, loadSaved, defaultSettings } from './persistence';
 import type { Level, ModeKey, Saved, Settings } from './persistence';
 import { START_FEN, isPlayableFen, kingSquare, opposite, parseUci, squareAt, tryLoad, uciOf, fileIndex, rankIndex } from '../chess/rules';
@@ -57,7 +58,7 @@ import { checkAnswer, helpMove, attackerLine, practiceLines, refutation } from '
 import type { PracticePosition } from '../practice/types';
 import type { PracticeRecord } from '../practice/types';
 
-export type Machine = 'setup' | 'playerTurn' | 'checkingMove' | 'nudgeOpen' | 'opponentTurn' | 'gameOver' | 'practice' | 'demo';
+export type Machine = 'setup' | 'playerTurn' | 'checkingMove' | 'nudgeOpen' | 'opponentTurn' | 'friendTurn' | 'gameOver' | 'practice' | 'demo';
 
 export interface BadgeView {
   key: number;
@@ -126,6 +127,8 @@ export interface GameState {
   cornerOpen: boolean;
   practice: PracticeView | null;
   ladderOffer: Level | null;
+  /** who the next game is against, chosen on the start card */
+  nextOpponent: Opponent;
   viewPly: number | null;
   whisper: { share: number; score: string } | null;
   engineReady: boolean;
@@ -134,6 +137,7 @@ export interface GameState {
   seed: number;
 
   // actions
+  chooseOpponent(opponent: Opponent): void;
   chooseSide(side: Color): void;
   startOpeningLesson(id: OpeningLessonId): void;
   select(square: Square | null): void;
@@ -216,6 +220,31 @@ export function isIndependentWin(hintsUsed: number, playerMoves: number): boolea
 /** writes the saved value now (the page is being hidden) */
 export function flushSaved(): void {
   saver.flush();
+}
+
+/** Who the live game is against, or the next one on the start card. */
+export function opponentOf(st: Pick<GameState, 'record' | 'nextOpponent'>): Opponent {
+  return st.record?.opponent ?? st.nextOpponent;
+}
+
+function ollieAtTable(st: Pick<GameState, 'record' | 'nextOpponent' | 'settings'>): boolean {
+  return opponentOf(st) === 'friend' ? st.settings.ollieWithFriend : st.settings.ollie;
+}
+
+/** Ollie is coaching. Practice is his lesson, so he is always there for it. */
+export function ollieOn(st: Pick<GameState, 'record' | 'nextOpponent' | 'settings' | 'practice'>): boolean {
+  return !!st.practice || ollieAtTable(st);
+}
+
+function isPersonsTurn(machine: Machine): boolean {
+  return machine === 'playerTurn' || machine === 'friendTurn';
+}
+
+/** The side whose pieces can be touched: the friend's on their turn, else the near side's. */
+export function handOf(st: GameState): Color {
+  const near = st.record?.playerColour ?? 'w';
+  const machine = st.machine === 'demo' ? st.beforeDemo : st.machine;
+  return machine === 'friendTurn' ? opposite(near) : near;
 }
 
 const fenOf = (s: Pick<GameState, 'record'>): string => (s.record ? currentFen(s.record) : START_FEN);
@@ -327,6 +356,8 @@ export const useGame = create<GameState>()((set, get) => {
     const fen = currentFen(st.record);
     set({ machine: 'playerTurn', nudgeLimits: { ...st.nudgeLimits, shownThisTurn: 0 }, thinking: false });
     retriedThisTurn = false;
+    if (st.mode === 'grownup' && st.settings.whisperBar) void updateWhisper(fen);
+    if (!ollieOn(st)) return;
     const my = serial;
     const e = engines();
     const factsP = e ? e.analystApi.analyse(fen, 'facts') : Promise.resolve(null);
@@ -385,7 +416,6 @@ export const useGame = create<GameState>()((set, get) => {
         }
       }
     });
-    if (st.mode === 'grownup' && st.settings.whisperBar) void updateWhisper(fen);
   };
 
   const updateWhisper = async (fen: string): Promise<void> => {
@@ -408,7 +438,7 @@ export const useGame = create<GameState>()((set, get) => {
 
   const showSecret = (event: { by: 'player' | 'opponent'; fenBefore: string; move: string; played: SecretHit[]; available?: SecretHit[] }): void => {
     const st = get();
-    if (st.mode !== 'kid' || st.practice) return;
+    if (st.mode !== 'kid' || st.practice || !ollieOn(st)) return;
     const { state, show } = secretsReducer(st.secrets, { ...event, nudgeOpen: st.machine === 'nudgeOpen' });
     if (show.waitForNudge) {
       pendingSecretEvent = { by: event.by, fenBefore: event.fenBefore, move: event.move, played: event.played };
@@ -453,6 +483,7 @@ export const useGame = create<GameState>()((set, get) => {
     useCoach.getState().close();
     const prof = structuredClone(st.saved);
     const ladder = profileOf(prof, st.mode).ladder;
+    const friend = st.record.opponent === 'friend';
     let marks: Mark[] = [];
     let line: string | null = null;
     if (result.kind === 'checkmate' && chess) {
@@ -460,7 +491,11 @@ export const useGame = create<GameState>()((set, get) => {
       const k = kingSquare(chess, loser);
       set({ tipped: k });
       playSound('tip');
-      if (result.winner === 'player') {
+      if (friend) {
+        playSound('win');
+        if (k) set({ sparkle: { key: fxKey++, squares: [k, ...around(k)].slice(0, 6) } });
+        line = render('game.friendWin', { side: SIDE_NAME[opposite(loser)] });
+      } else if (result.winner === 'player') {
         playSound('win');
         if (k) set({ sparkle: { key: fxKey++, squares: [k, ...around(k)].slice(0, 6) } });
         const independent = isIndependentWin(hintsUsedThisGame, playerMovesThisGame);
@@ -488,7 +523,7 @@ export const useGame = create<GameState>()((set, get) => {
         line = render('game.stalemate');
       } else line = render('game.draw');
     }
-    if (st.mode === 'kid') {
+    if (st.mode === 'kid' && !friend) {
       const m = moments.secret
         ? render('moment.secret')
         : moments.took
@@ -514,11 +549,29 @@ export const useGame = create<GameState>()((set, get) => {
     return { kind: status.result };
   };
 
+  /** the other side's move stands */
+  const commitOpponentMove = (record: GameRecord, ply: Ply): void => {
+    set({ record, lastOpponentMove: ply.uci, thinking: false, faceDown: null });
+    const end = afterMove(record);
+    if (end) {
+      finish(end);
+      return;
+    }
+    saveGame();
+    enterPlayerTurn({ afterOpponent: { fenBefore: ply.fenBefore, uci: ply.uci } });
+  };
+
+  /** the other side is to move: a friend touches the board, the computer thinks */
   const opponentTurn = async (): Promise<void> => {
     const st = get();
     if (!st.record) return;
     const my = ++serial;
     const fen = currentFen(st.record);
+    if (st.record.opponent === 'friend') {
+      set({ machine: 'friendTurn', thinking: false, selected: null });
+      if (st.mode === 'grownup' && st.settings.whisperBar) void updateWhisper(fen);
+      return;
+    }
     set({ machine: 'opponentTurn', thinking: true, selected: null });
     const started = Date.now();
     const e = await within(whenEngines(), 50);
@@ -566,14 +619,15 @@ export const useGame = create<GameState>()((set, get) => {
       }
     }
     giftState = recordOpponentMove(giftState, result.gift);
-    set({ record: played.record, lastOpponentMove: played.ply.uci, thinking: false, faceDown: null });
-    const end = afterMove(played.record);
-    if (end) {
-      finish(end);
-      return;
-    }
-    saveGame();
-    enterPlayerTurn({ afterOpponent: { fenBefore: fen, uci: played.ply.uci } });
+    commitOpponentMove(played.record, played.ply);
+  };
+
+  /** whoever is to move in the live position gets the turn */
+  const resumeTurn = (): void => {
+    const rec = get().record;
+    if (!rec) return;
+    if (turnOf(currentFen(rec)) === rec.playerColour) enterPlayerTurn();
+    else void opponentTurn();
   };
 
   /** the player's move stands: secrets, concept stamps, adaptive tracking, best-move highlight, then the opponent */
@@ -621,7 +675,7 @@ export const useGame = create<GameState>()((set, get) => {
     }
 
     const engineGood = !scores || scores.after >= scores.bestBefore - 100;
-    const concept = classifyMoveConcept(ply.fenBefore, ply.uci, { engineConfirmed: engineGood });
+    const concept = ollieOn(st) ? classifyMoveConcept(ply.fenBefore, ply.uci, { engineConfirmed: engineGood }) : null;
     const wasUnassisted = !usedHintForMove && !inLesson;
     if (concept && engineGood) {
       if (concept.priority >= 60 && (!st.bestMove || concept.priority > st.bestMove.priority)) {
@@ -709,6 +763,10 @@ export const useGame = create<GameState>()((set, get) => {
         return;
       }
     }
+    if (!ollieOn(st)) {
+      commitPlayerMove(ply);
+      return;
+    }
     const my = serial;
     set({ machine: 'checkingMove' });
     const e = engines();
@@ -743,7 +801,7 @@ export const useGame = create<GameState>()((set, get) => {
     } catch {
       n = null;
     }
-    const gate = { enabled: cur.settings.nudge, practice: false, demo: false, gameOver: false, limits: cur.nudgeLimits };
+    const gate = { enabled: cur.settings.nudge && ollieOn(cur), practice: false, demo: false, gameOver: false, limits: cur.nudgeLimits };
     if (n && nudgeAllowed(gate, n.type)) {
       openNudge(n);
       return;
@@ -826,7 +884,7 @@ export const useGame = create<GameState>()((set, get) => {
   });
 
   /** a fresh game from `fen` with the player on `colour` */
-  const startGame = (fen: string, colour: Color, lessonId?: OpeningLessonId): void => {
+  const startGame = (fen: string, colour: Color, opponent: Opponent, lessonId?: OpeningLessonId): void => {
     serial++;
     clearNudgeTimer();
     giftState = newGiftState();
@@ -838,20 +896,33 @@ export const useGame = create<GameState>()((set, get) => {
     playerMovesThisGame = 0;
     announcedOpenings = new Set<string>();
     activeLesson = lessonId ? { id: lessonId, plyIndex: 0 } : null;
-    const record = newRecord(fen, colour, get().seed);
-    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, cornerOpen: false });
+    const record = newRecord(fen, colour, get().seed, opponent);
+    set({ ...resetBoardEffects(), record, lastOpponentMove: undefined, nudgeLimits: NUDGE_LIMITS_START, ladderOffer: null, nextOpponent: opponent, cornerOpen: false });
     useCoach.getState().close();
     void (async () => {
       const e = engines();
       if (e) await Promise.all([e.opponent.newGame(), e.analyst.newGame()]).catch(() => undefined);
     })();
     saveGame();
-    if (turnOf(fen) === colour) enterPlayerTurn();
-    else void opponentTurn();
+    resumeTurn();
+  };
+
+  /** Ollie was switched on or off mid-game: he greets, or leaves without holding anything up */
+  const ollieSwitched = (): void => {
+    const st = get();
+    if (ollieAtTable(st)) {
+      if (st.machine === 'setup') greet();
+      return;
+    }
+    activeLesson = null;
+    if (st.practice) return;
+    set({ badge: null, faceDown: null });
+    useCoach.getState().close();
+    if (st.machine === 'nudgeOpen') st.nudgeAnyway();
   };
 
   const greet = (): void => {
-    say('game.greet', {}, { persist: true });
+    say(get().nextOpponent === 'friend' ? 'game.greet.friend' : 'game.greet', {}, { persist: true });
   };
 
   const showPractice = (p: PracticeView): void => {
@@ -932,8 +1003,7 @@ export const useGame = create<GameState>()((set, get) => {
     const back = st.practice.back.machine;
     set({ practice: null, machine: back, selected: null });
     useCoach.getState().close();
-    if (back === 'opponentTurn') void opponentTurn();
-    else if (back === 'playerTurn') enterPlayerTurn();
+    if (back === 'opponentTurn' || back === 'friendTurn' || back === 'playerTurn') resumeTurn();
     else if (back === 'setup') greet();
   };
 
@@ -989,6 +1059,7 @@ export const useGame = create<GameState>()((set, get) => {
     cornerOpen: false,
     practice: null,
     ladderOffer: null,
+    nextOpponent: 'computer',
     viewPly: null,
     whisper: null,
     engineReady: false,
@@ -996,8 +1067,14 @@ export const useGame = create<GameState>()((set, get) => {
     scripted: [],
     seed: 0,
 
+    chooseOpponent(opponent) {
+      set({ nextOpponent: opponent });
+      useCoach.getState().close();
+      greet();
+    },
+
     chooseSide(side) {
-      startGame(START_FEN, side);
+      startGame(START_FEN, side, get().nextOpponent);
     },
 
     startOpeningLesson(id) {
@@ -1005,7 +1082,7 @@ export const useGame = create<GameState>()((set, get) => {
       if (!lesson) return;
       if (practiceTimer) clearTimeout(practiceTimer);
       set({ practice: null });
-      startGame(START_FEN, lesson.side, lesson.id);
+      startGame(START_FEN, lesson.side, 'computer', lesson.id);
     },
 
     select(square) {
@@ -1054,7 +1131,7 @@ export const useGame = create<GameState>()((set, get) => {
         else practiceNotYet(uci);
         return;
       }
-      if (st.machine !== 'playerTurn' || !st.record) return;
+      if (!isPersonsTurn(st.machine) || !st.record) return;
       const fen = currentFen(st.record);
       if (needsPromotion(fen, from, to)) {
         set({ promotion: { from, to } });
@@ -1084,7 +1161,7 @@ export const useGame = create<GameState>()((set, get) => {
       }
       if (!st.record) return;
       let n = takeBackCount(st.record);
-      if (st.machine === 'opponentTurn' || st.machine === 'checkingMove') n = 1;
+      if (st.machine === 'opponentTurn' || st.machine === 'checkingMove') n = Math.min(1, st.record.plies.length);
       if (n <= 0) return;
       serial++;
       clearNudgeTimer();
@@ -1093,8 +1170,7 @@ export const useGame = create<GameState>()((set, get) => {
       set({ ...resetBoardEffects(), record, lastOpponentMove: record.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
       useCoach.getState().close();
       saveGame();
-      if (turnOf(currentFen(record)) === record.playerColour) enterPlayerTurn();
-      else void opponentTurn();
+      resumeTurn();
     },
 
     newGame() {
@@ -1106,8 +1182,9 @@ export const useGame = create<GameState>()((set, get) => {
       // ladder: 3 wins or 3 losses in a row offers the next or previous opponent (8.2)
       const ladder = profileOf(st.saved, st.mode).ladder;
       let offer: Level | null = null;
-      if (st.mode === 'kid' && ladder.winsInRow >= 3 && st.level < 5) offer = toLevel(st.level + 1) as Level;
-      if (st.mode === 'kid' && ladder.lossesInRow >= 3 && st.level > 1) offer = toLevel(st.level - 1) as Level;
+      const climbing = st.mode === 'kid' && st.nextOpponent === 'computer';
+      if (climbing && ladder.winsInRow >= 3 && st.level < 5) offer = toLevel(st.level + 1) as Level;
+      if (climbing && ladder.lossesInRow >= 3 && st.level > 1) offer = toLevel(st.level - 1) as Level;
       const saved = structuredClone(st.saved);
       delete profileOf(saved, st.mode).game;
       if (offer) profileOf(saved, st.mode).ladder = { winsInRow: 0, lossesInRow: 0 };
@@ -1262,9 +1339,8 @@ export const useGame = create<GameState>()((set, get) => {
       useCoach.getState().close();
       const rec = prof.game ? fromSaved(prof.game) : null;
       if (rec) {
-        set({ record: rec, lastOpponentMove: rec.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
-        if (turnOf(currentFen(rec)) === rec.playerColour) enterPlayerTurn();
-        else void opponentTurn();
+        set({ record: rec, nextOpponent: rec.opponent, lastOpponentMove: rec.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
+        resumeTurn();
       } else greet();
     },
 
@@ -1277,6 +1353,7 @@ export const useGame = create<GameState>()((set, get) => {
       set({ settings: prof.settings });
       if (key === 'volume') setVolume(Number(value));
       if (key === 'speak' && !value) coachSpeaker().stop();
+      if (key === 'ollie' || key === 'ollieWithFriend') ollieSwitched();
       if (key === 'whisperBar' && value && st.record) void updateWhisper(currentFen(st.record));
     },
 
@@ -1315,7 +1392,7 @@ export const useGame = create<GameState>()((set, get) => {
         if (practiceTimer) clearTimeout(practiceTimer);
         set({ practice: null });
       }
-      startGame(fen, playerColour ?? turnOf(fen));
+      startGame(fen, playerColour ?? turnOf(fen), 'computer');
       return true;
     },
 
@@ -1345,9 +1422,8 @@ export const useGame = create<GameState>()((set, get) => {
       playerMovesThisGame = prof.game?.playerMoves ?? rec.plies.filter((p) => p.by === 'player').length;
       announcedOpenings = new Set<string>();
       activeLesson = null;
-      set({ record: rec, lastOpponentMove: rec.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
-      if (turnOf(currentFen(rec)) === rec.playerColour) enterPlayerTurn();
-      else void opponentTurn();
+      set({ record: rec, nextOpponent: rec.opponent, lastOpponentMove: rec.plies.filter((p) => p.by === 'opponent').at(-1)?.uci });
+      resumeTurn();
     },
   };
 
@@ -1356,6 +1432,12 @@ export const useGame = create<GameState>()((set, get) => {
     if (!st.record) return;
     const played = playOn(st.record, uci);
     if (!played) return;
+    if (st.machine === 'friendTurn') {
+      useCoach.getState().close();
+      set({ selected: null });
+      commitOpponentMove(played.record, played.ply);
+      return;
+    }
     usedHintForMove = useCoach.getState().marks.some((m) => m.type === 'arrow-idea');
     useCoach.getState().close();
     set({ record: played.record, selected: null, faceDown: null });
@@ -1380,7 +1462,7 @@ export function boardTargets(st: GameState, from: Square): { to: Square; capture
     if (st.practice.phase !== 'waiting') return [];
     const t = st.practice.positions[st.practice.index]?.type;
     if (t === 'spot' || t === 'safe-or-not') return [];
-  } else if (st.machine !== 'playerTurn' || st.viewPly !== null) return [];
+  } else if (!isPersonsTurn(st.machine) || st.viewPly !== null) return [];
   return targetsOf(fen).get(from) ?? [];
 }
 
@@ -1399,7 +1481,7 @@ export function capturedOf(st: GameState): { byPlayer: PieceCode[]; byOpponent: 
 
 export function orientationOf(st: GameState): Color {
   if (st.practice) return turnOf(boardFen(st));
-  const c = st.record?.playerColour ?? 'w';
+  const c = st.settings.flipEachTurn ? handOf(st) : (st.record?.playerColour ?? 'w');
   return st.settings.flipBoard ? opposite(c) : c;
 }
 

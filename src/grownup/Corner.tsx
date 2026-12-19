@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { OPENING_LESSONS } from '../chess/openingLessons';
 import type { OpeningLessonId } from '../chess/openingLessons';
 import type { Mode } from '../coach/types';
+import type { Opponent } from '../game/history';
 import type { Rect } from '../layout/computeLayout';
 import { rectStyle } from '../layout/computeLayout';
 import { LEVELS, OPPONENTS } from '../rail/railLogic';
@@ -28,6 +29,9 @@ export interface CornerSettings {
   pointOutTactics: boolean;
   volume: number;
   flipBoard: boolean;
+  ollie: boolean;
+  ollieWithFriend: boolean;
+  flipEachTurn: boolean;
 }
 
 export type MicState = 'unsupported' | 'off' | 'ready' | 'blocked';
@@ -64,6 +68,8 @@ export interface CornerProps {
   onMode(mode: Mode): void;
   level?: Level;
   onLevel?(level: Level): void;
+  /** who the current game is against: Ollie's switch is kept apart for the two */
+  opponent: Opponent;
   onStartOpening?(id: OpeningLessonId): void;
   playerName: string;
   onPlayerName(name: string): void;
@@ -104,6 +110,7 @@ const PROVIDERS: { value: CornerProvider; label: string }[] = [
 export function Corner(p: CornerProps) {
   const s = p.settings;
   const set = p.onSetting;
+  const ollieKey = p.opponent === 'friend' ? 'ollieWithFriend' : 'ollie';
   return (
     <>
       <div className={`corner-catcher${p.exiting ? ' exiting' : ''}`} aria-hidden="true" onPointerDown={() => p.onClose()} />
@@ -188,8 +195,15 @@ export function Corner(p: CornerProps) {
           )}
 
           <Section title="Ollie">
-            <Toggle label="Look-closer nudge" on={s.nudge} onChange={(v) => set('nudge', v)} testId="set-nudge" />
-            {s.nudge && (
+            <Toggle
+              label="Ollie coaches"
+              note={p.opponent === 'friend' ? 'With a friend, he helps the side that was picked at the start.' : 'Off: no hints, no nudges, only the board.'}
+              on={s[ollieKey]}
+              onChange={(v) => set(ollieKey, v)}
+              testId="set-ollie"
+            />
+            {s[ollieKey] && <Toggle label="Look-closer nudge" on={s.nudge} onChange={(v) => set('nudge', v)} testId="set-nudge" />}
+            {s[ollieKey] && s.nudge && (
               <div className="sub">
                 <Segmented
                   value={s.nudgePawns ? 'pawns' : 'pieces'}
@@ -251,6 +265,7 @@ export function Corner(p: CornerProps) {
             <Toggle label="Move list and opening name" on={s.moveList} onChange={(v) => set('moveList', v)} testId="set-moves" />
             <Toggle label="Coordinates" on={s.coordinates} onChange={(v) => set('coordinates', v)} />
             <Toggle label="Flip board" on={s.flipBoard} onChange={(v) => set('flipBoard', v)} />
+            <Toggle label="Flip each turn" note="With a friend: the board turns to face whoever moves next." on={s.flipEachTurn} onChange={(v) => set('flipEachTurn', v)} testId="set-flip-turn" />
             <Slider label="Sound volume" min={0} max={1} step={0.05} value={s.volume} onChange={(v) => set('volume', v)} format={(v) => `${Math.round(v * 100)}%`} />
           </Section>
 

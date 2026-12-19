@@ -3,6 +3,8 @@
 // and shows five small holes; a wooden peg drops into one after each position.
 import { useRef } from 'react';
 import type { CSSProperties } from 'react';
+import { PIECE_IMAGES } from '../board/pieceImages';
+import type { Color } from '../chess/types';
 import type { Mode } from '../coach/types';
 import { rectStyle } from '../layout/computeLayout';
 import type { Rect } from '../layout/computeLayout';
@@ -34,6 +36,8 @@ export interface OpponentRowProps {
   pickerOpen?: boolean;
   /** in practice: "Practice" with five holes and the pegs so far */
   practice?: PracticePegs | null;
+  /** a game between two people: the king of the side to move, in the token's place */
+  king?: Color | null;
   /** quick Kid / Grown-up mode toggle right in the header */
   modeSwitch?: { mode: Mode; onToggle(): void } | null;
   /** the right edge the name must stay left of (the knob shares the corner) */
@@ -43,7 +47,7 @@ export interface OpponentRowProps {
 const TOKEN = 56;
 const TOKEN_HIT = 60;
 
-export function OpponentRow({ rect, modeButton, level, name, status, onTokenTap, pickerOpen, practice, modeSwitch, maxRight }: OpponentRowProps) {
+export function OpponentRow({ rect, modeButton, level, name, status, onTokenTap, pickerOpen, practice, king, modeSwitch, maxRight }: OpponentRowProps) {
   const nameRef = useRef<HTMLDivElement>(null);
   const shownName = practice ? 'Practice' : name;
   // a long name steps down from Fraunces 25 rather than run under the knob
@@ -75,6 +79,10 @@ export function OpponentRow({ rect, modeButton, level, name, status, onTokenTap,
             <span className="token-grain" />
             <ShieldIcon size={26} stroke={2.4} className="token-carving" />
           </span>
+        </span>
+      ) : king ? (
+        <span className="token-button" data-testid="turn-king" data-side={king} style={place}>
+          <img className="turn-king" src={PIECE_IMAGES[`${king}k`]} alt="" draggable={false} style={{ width: token, height: token }} />
         </span>
       ) : onTokenTap ? (
         <Pressable

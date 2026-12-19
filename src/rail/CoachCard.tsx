@@ -4,8 +4,6 @@
 // the left, the line (and the quiet zone's content) on the right above the Ask button.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Color } from '../chess/types';
-import type { OpeningLessonId } from '../chess/openingLessons';
 import type { ConceptChip, Mode } from '../coach/types';
 import { motionPrefs } from '../board/motion';
 import { SPRINGS, runSpring } from '../board/spring';
@@ -18,6 +16,7 @@ import { Pressable } from '../ui/Pressable';
 import { OwlWindow } from './OwlWindow';
 import { cardSize, sentencesOf } from './railLogic';
 import { SidePicker } from './SidePicker';
+import type { SidePickerProps } from './SidePicker';
 
 export interface FollowUp {
   /** "Show me" after a question, "Tell me more" in Grown-Up Mode (7.2). Never more than one */
@@ -55,12 +54,14 @@ export interface CoachCardProps {
   /** "Watch" button to animate the 1-3 move sequence right over the board */
   onWatch?: (() => void) | null;
   /** game start, landscape: the two kings under the line. Portrait: the rail puts them in the Ask slot */
-  sidePicker?: { onPick(side: Color): void; onPickOpening?(id: OpeningLessonId): void } | null;
+  sidePicker?: SidePickerProps | null;
   owl: OwlMotion;
   /** landscape: how tall the card may grow before it would cover the quiet zone's content */
   maxHeight?: number;
   /** landscape: the card's target height whenever it changes, so the quiet zone can end above it */
   onHeight?(height: number): void;
+  /** what the card says at rest */
+  idleHint?: string;
   /** renders cleanly inside a flex container (landscape rail stack) without overlapping absolute geometry */
   inFlow?: boolean;
   /** shorter landscape viewports (e.g. iPad Safari with URL/tab bar) shrink owl/type so nothing clips */
@@ -75,6 +76,8 @@ export interface CoachCardProps {
 
 /** the gap the quiet zone keeps under the opponent row, so the token and the tiles stay 12 apart */
 export const QUIET_TOP_GAP = 14;
+
+const IDLE_HINT = 'Tap a button below or ask Ollie a question.';
 
 export function CoachCard(props: CoachCardProps) {
   if (props.inFlow && props.layout.mode === 'landscape') return <FlowLandscapeCard {...props} />;
@@ -174,6 +177,7 @@ function FlowLandscapeCard({
   onWatch,
   sidePicker,
   owl,
+  idleHint = IDLE_HINT,
   tight = false,
 }: CoachCardProps) {
   const railW = layout.rail.width;
@@ -198,12 +202,12 @@ function FlowLandscapeCard({
           </p>
         ) : (
           !sidePicker && (
-            <p className="coach-idle-hint">Tap a button below or ask Ollie a question.</p>
+            <p className="coach-idle-hint">{idleHint}</p>
           )
         )}
         {sidePicker && (
           <div className="card-kings">
-            <SidePicker onPick={(side) => sidePicker.onPick(side)} onPickOpening={sidePicker.onPickOpening} />
+            <SidePicker {...sidePicker} />
           </div>
         )}
       </div>
@@ -319,6 +323,7 @@ function PortraitCard({
   portraitBody,
   portraitFooter,
   sidePicker,
+  idleHint = IDLE_HINT,
 }: CoachCardProps) {
   const card = layout.regions.card;
   if (portraitFooter !== undefined) {
@@ -349,7 +354,7 @@ function PortraitCard({
               </p>
             ) : (
               !concept && !children && (
-                <p className="coach-idle-hint">Tap a button below or ask Ollie a question.</p>
+                <p className="coach-idle-hint">{idleHint}</p>
               )
             )}
             {children && <div className="card-quiet">{children}</div>}

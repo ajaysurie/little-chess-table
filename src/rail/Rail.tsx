@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { SoundName } from '../audio/types';
 import type { Color, SecretKind } from '../chess/types';
-import type { OpeningLessonId } from '../chess/openingLessons';
+import type { TableWords } from '../game/tableTalk';
 import type { ConceptChip, Mode } from '../coach/types';
 import { Corner } from '../grownup/Corner';
 import type { CornerProps } from '../grownup/Corner';
@@ -44,6 +44,8 @@ import type { TraySecret, TrayStamp } from './SecretsTray';
 import { Shelf } from './Shelf';
 import type { ShelfProps } from './Shelf';
 import { SidePicker } from './SidePicker';
+import type { SidePickerProps } from './SidePicker';
+import { TableCard } from './TableCard';
 import { WhisperBar } from './WhisperBar';
 import '../styles/rail.css';
 
@@ -55,6 +57,8 @@ export interface OpponentModel {
   onTokenTap?(): void;
   /** practice: "Practice" with five holes and the pegs so far */
   practice?: PracticePegs | null;
+  /** a game between two people: the king of the side to move */
+  king?: Color | null;
 }
 
 export interface CardModel {
@@ -67,7 +71,8 @@ export interface CardModel {
   followUp?: FollowUp | null;
   onWatch?: (() => void) | null;
   /** game start: the two kings */
-  sidePicker?: { onPick(side: Color): void; onPickOpening?(id: OpeningLessonId): void } | null;
+  sidePicker?: SidePickerProps | null;
+  idleHint?: string;
   owl: OwlMotion;
 }
 
@@ -77,6 +82,8 @@ export interface RailProps {
   opponent: OpponentModel;
   captured?: { byOpponent: readonly CapturedCode[]; byPlayer: readonly CapturedCode[]; onArrive?(code: CapturedCode): void } | null;
   card: CardModel;
+  /** Ollie is switched off: these words take his card's place */
+  table?: TableWords | null;
   ask: Omit<AskButtonProps, 'rect'>;
   /** Always-visible color-coded coaching dock (active during live games) */
   dock?: Omit<CoachingDockProps, 'layout' | 'compact' | 'tight'> | null;
@@ -133,8 +140,9 @@ function LandscapeRail(p: RailProps) {
   const [glint, bumpGlint] = useGlint(p.shelf.secretsGlintKey);
   const covers = !!p.prompt?.second && !p.dock;
 
+  // "Black's move" needs the pill's space in this narrow column; Settings switches the mode too
   const modeSwitch =
-    !p.opponent.practice && p.corner
+    !p.opponent.practice && !p.opponent.king && p.corner
       ? { mode: p.mode, onToggle: () => p.corner?.onMode(p.mode === 'kid' ? 'grownup' : 'kid') }
       : null;
 
@@ -166,7 +174,11 @@ function LandscapeRail(p: RailProps) {
                   <GrownupInfo info={q.grownup} exiting={false} columns={2} room={tight ? 116 : 148} />
                 </div>
               )}
-              <CoachCard layout={L} mode={p.mode} {...p.card} inFlow tight={tight} />
+              {p.table ? (
+                <TableCard words={p.table} arrangement="landscape" footer={p.card.sidePicker && <SidePicker {...p.card.sidePicker} />} />
+              ) : (
+                <CoachCard layout={L} mode={p.mode} {...p.card} inFlow tight={tight} />
+              )}
               {p.prompt ? (
                 <PromptButtons arrangement="stack" main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
               ) : p.dock ? (
@@ -232,7 +244,7 @@ function PortraitRail(p: RailProps) {
       <PromptButtons arrangement={p.prompt.second ? 'row' : 'stack'} main={p.prompt.main} second={p.prompt.second} celebrate={p.prompt.celebrate} inFlow />
     ) : p.card.sidePicker ? (
       <div className="portrait-kings">
-        <SidePicker onPick={(side) => p.card.sidePicker?.onPick(side)} onPickOpening={p.card.sidePicker.onPickOpening} size={62} gap={28} />
+        <SidePicker {...p.card.sidePicker} size={L.compact ? 48 : 62} gap={28} />
       </div>
     ) : p.dock ? (
       <CoachingDock {...p.dock} layout="portrait" compact={L.compact}>
@@ -260,6 +272,10 @@ function PortraitRail(p: RailProps) {
           <div className="coach-card level-picker" style={rectStyle(r.card)}>
             <OpponentPicker {...q.picker} width={r.card.width - 24} tokenSize={44} />
           </div>
+        ) : p.table ? (
+          <TableCard words={p.table} arrangement="portrait" style={rectStyle(r.card)} footer={footer}>
+            {q.grownup && !p.card.sidePicker && !p.prompt && <GrownupInfo info={q.grownup} exiting={false} columns={L.compact ? 1 : 3} room={84} compact />}
+          </TableCard>
         ) : (
           <CoachCard
             layout={L}

@@ -27,9 +27,14 @@ export interface Ply {
   gift?: boolean;
 }
 
+/** Who plays the other side: the computer, or a second person at the same screen. */
+export type Opponent = 'computer' | 'friend';
+
 export interface GameRecord {
   startFen: string;
+  /** the near side: the one Ollie helps, in a friend game too */
   playerColour: Color;
+  opponent: Opponent;
   seed: number;
   plies: Ply[];
 }
@@ -42,8 +47,8 @@ export interface GameResult {
   winner?: Side;
 }
 
-export function newRecord(startFen: string, playerColour: Color, seed: number): GameRecord {
-  return { startFen, playerColour, seed, plies: [] };
+export function newRecord(startFen: string, playerColour: Color, seed: number, opponent: Opponent = 'computer'): GameRecord {
+  return { startFen, playerColour, opponent, seed, plies: [] };
 }
 
 export function currentFen(rec: GameRecord): string {
@@ -89,10 +94,11 @@ export function dropPlies(rec: GameRecord, n: number): GameRecord {
 
 /**
  * How many plies a take back removes (DESIGN.md 4.4): the player's last move and the reply to it.
- * Zero when the player has not moved yet.
+ * Zero when the player has not moved yet. Between two people it is always the last move alone.
  */
 export function takeBackCount(rec: GameRecord): number {
   const plies = rec.plies;
+  if (rec.opponent === 'friend') return Math.min(1, plies.length);
   let n = 0;
   for (let i = plies.length - 1; i >= 0; i--) {
     n++;
@@ -111,8 +117,8 @@ export function toPgn(rec: GameRecord): string {
 }
 
 /** The saved form of a game (DESIGN.md 9.4). */
-export function toSaved(rec: GameRecord, extra: Omit<SavedGame, 'pgn' | 'playerColour' | 'seed'> = {}): SavedGame {
-  return { ...extra, pgn: toPgn(rec), playerColour: rec.playerColour, seed: rec.seed };
+export function toSaved(rec: GameRecord, extra: Omit<SavedGame, 'pgn' | 'playerColour' | 'opponent' | 'seed'> = {}): SavedGame {
+  return { ...extra, pgn: toPgn(rec), playerColour: rec.playerColour, opponent: rec.opponent, seed: rec.seed };
 }
 
 /**
@@ -136,7 +142,8 @@ export function fromSaved(saved: SavedGame, giftPly?: number | null): GameRecord
     const by: Side = m.color === colour ? 'player' : 'opponent';
     plies.push(plyOf(m, m.before, m.after, by, giftPly === i && by === 'opponent'));
   }
-  const rec: GameRecord = { startFen, playerColour: colour, seed: Number.isFinite(saved.seed) ? saved.seed : 0, plies };
+  const opponent: Opponent = saved.opponent === 'friend' ? 'friend' : 'computer';
+  const rec: GameRecord = { startFen, playerColour: colour, opponent, seed: Number.isFinite(saved.seed) ? saved.seed : 0, plies };
   return isPlayableFen(currentFen(rec)) ? rec : null;
 }
 

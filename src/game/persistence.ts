@@ -17,12 +17,20 @@ export interface Settings {
   pointOutTactics: boolean;
   volume: number;
   flipBoard: boolean;
+  /** Ollie coaches in games against the computer */
+  ollie: boolean;
+  /** Ollie coaches the near side in games between two people */
+  ollieWithFriend: boolean;
+  /** two people: the board turns to face whoever moves next */
+  flipEachTurn: boolean;
 }
 
 export interface SavedGame {
   /** PGN of the game so far; carries [SetUp]/[FEN] headers when it did not start from the start position */
   pgn: string;
   playerColour: 'w' | 'b';
+  /** missing in games saved before friend games existed: the computer */
+  opponent?: 'computer' | 'friend';
   seed: number;
   /** opponent bookkeeping that must survive a reload */
   gift?: { lastGiftPly: number | null; movesSinceGift: number };
@@ -92,6 +100,9 @@ export function defaultSettings(mode: ModeKey): Settings {
     pointOutTactics: false,
     volume: 0.8,
     flipBoard: false,
+    ollie: true,
+    ollieWithFriend: false,
+    flipEachTurn: false,
   };
 }
 

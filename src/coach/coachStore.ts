@@ -52,6 +52,8 @@ export interface CoachSnapshot {
   speak: boolean;
   /** a game is on the board (not choosing a side) */
   inGame: boolean;
+  /** Ollie is at the table. When false he says nothing, draws nothing and answers nothing */
+  present: boolean;
   /** optional language model settings for rewording answers */
   llm?: LlmSettings;
 }
@@ -201,6 +203,12 @@ function snapshot(): CoachSnapshot | null {
   } catch {
     return null;
   }
+}
+
+/** The table as Ollie sees it, or null when he is switched off: every answer starts here. */
+function presentSnapshot(): CoachSnapshot | null {
+  const snap = snapshot();
+  return snap?.present ? snap : null;
 }
 
 function clearTimers(): void {
@@ -453,7 +461,7 @@ async function present(
 }
 
 async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?: TacticSecret; question?: string | null } = {}): Promise<void> {
-  const snap = snapshot();
+  const snap = presentSnapshot();
   if (!snap) return;
   const serial = ++answerSerial;
   abortLlm();
@@ -548,6 +556,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
 
   askTap() {
     const snap = snapshot();
+    if (snap?.present === false) return;
     if (!snap || !snap.inGame) {
       host?.greet();
       return;
@@ -570,13 +579,13 @@ export const useCoach = create<CoachState>()((set, get) => ({
   },
 
   tile(id) {
-    const snap = snapshot();
+    const snap = presentSnapshot();
     if (!snap) return;
     void answer(intentForTile(id, snap.mode));
   },
 
   hear(alternatives) {
-    const snap = snapshot();
+    const snap = presentSnapshot();
     if (!snap || !snap.inGame) return;
     const parsed = parseAlternatives(alternatives, snap.mode);
     const question =
@@ -591,7 +600,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
   },
 
   ask(text) {
-    const snap = snapshot();
+    const snap = presentSnapshot();
     if (!snap || !snap.inGame || !text.trim()) return;
     const parsed = parseAlternatives([text], snap.mode);
     void answer(parsed, { question: text.trim() });
@@ -631,6 +640,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
 
   say(text, opts = {}) {
     const snap = snapshot();
+    if (snap?.present === false) return;
     const mode: Mode = snap?.mode ?? 'kid';
     ++answerSerial;
     lastDemo = opts.demo ?? null;
@@ -673,6 +683,7 @@ export const useCoach = create<CoachState>()((set, get) => ({
   },
 
   nod() {
+    if (snapshot()?.present === false) return;
     set((s) => ({ nodKey: s.nodKey + 1 }));
     playSound('nod');
   },

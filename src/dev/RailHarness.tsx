@@ -100,6 +100,7 @@ export function RailHarness({ layout, initialScene, showPicker }: { layout: Layo
       : null,
     knob: { open: s.cornerOpen, blockedDot: s.mic === 'blocked', onOpen: () => s.knob(true), onClose: () => s.knob(false) },
     corner: {
+      opponent: 'computer',
       mode: s.mode,
       onMode: s.setMode,
       playerName: s.playerName,

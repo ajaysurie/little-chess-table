@@ -10,17 +10,19 @@ import { tilesFor } from '../rail/railLogic';
 import { TRAY_ORDER } from '../rail/SecretsTray';
 import { STAMP_CATALOG } from '../chess/concepts';
 import { useLayout } from '../layout/useLayout';
+import { motionPrefs } from '../board/motion';
 import { playSound } from '../audio/sound';
 import { useCoach } from '../coach/coachStore';
 import type { Tile } from '../coach/intents';
-import { boardFen, boardTargets, capturedOf, lastMoveOf, orientationOf, statusWord, useGame } from '../game/gameStore';
+import { boardFen, boardTargets, capturedOf, handOf, lastMoveOf, ollieOn, opponentOf, orientationOf, statusWord, useGame } from '../game/gameStore';
 import { STORAGE_KEY } from '../game/persistence';
 import { positionStatus, currentFen, toPgn } from '../game/history';
-import type { Square } from '../chess/types';
+import { SIDE_NAME, lastMoveWords, resultWords, setupWords } from '../game/tableTalk';
+import type { Color, Square } from '../chess/types';
 import { openingFor } from '../chess/openings';
 import type { Opening, OpeningTable } from '../chess/openings';
 import { openingIdea } from '../data/opening-ideas';
-import { tryLoad } from '../chess/rules';
+import { opposite, tryLoad } from '../chess/rules';
 import type { PieceSymbol } from '../chess/types';
 import { voiceControls } from './voice';
 import type { CornerProvider } from '../grownup/Corner';
@@ -41,6 +43,18 @@ function useOpenings(enabled: boolean): OpeningTable | null {
     };
   }, [enabled, table]);
   return table;
+}
+
+/** The board turns only after the moved piece has landed. */
+const TURN_SETTLE_MS = 700;
+
+function useSettled(side: Color, waits: boolean): Color {
+  const [settled, setSettled] = useState(side);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(side), waits && !motionPrefs.fast ? TURN_SETTLE_MS : 0);
+    return () => clearTimeout(t);
+  }, [side, waits]);
+  return waits ? settled : side;
 }
 
 export function TableApp() {
@@ -66,7 +80,10 @@ export function TableApp() {
 
   const fen = boardFen(g);
   const status = useMemo(() => positionStatus(fen), [fen]);
-  const orientation = orientationOf(g);
+  const friend = opponentOf(g) === 'friend';
+  const ollie = ollieOn(g);
+  const facing = orientationOf(g);
+  const orientation = useSettled(facing, friend && g.settings.flipEachTurn && (g.machine === 'playerTurn' || g.machine === 'friendTurn'));
   const opponentSide = g.record?.playerColour === 'b' ? 'White' : 'Black';
   const grown = g.mode === 'grownup';
   const table = useOpenings(grown && g.settings.moveList);
@@ -92,7 +109,7 @@ export function TableApp() {
       second: { label: 'Not safe', onPress: () => g.practiceSafe(false), testId: 'practice-unsafe' },
     };
   else if (g.machine === 'gameOver' && !g.demo) {
-    prompt = playAgainPrompt(g.newGame, g.result?.winner === 'player', g.bestMove ? g.replayBestMove : undefined);
+    prompt = playAgainPrompt(g.newGame, g.result?.winner === 'player' || (friend && g.result?.kind === 'checkmate'), ollie && g.bestMove ? g.replayBestMove : undefined);
   }
 
   const toggleVoice = () => {
@@ -101,10 +118,22 @@ export function TableApp() {
     if (next && coach.line) useCoach.getState().speakCurrent();
   };
 
+  const ended = g.record && g.result ? resultWords(g.record, g.result) : null;
+  const friendHeader =
+    friend && !practice
+      ? {
+          level: g.level,
+          king: g.result?.winner === 'opponent' ? opposite(handOf(g)) : handOf(g),
+          name: ended?.title ?? (g.record ? `${SIDE_NAME[handOf(g)]}'s move` : 'Two players'),
+          status: g.result?.kind === 'checkmate' ? 'Checkmate' : g.result?.kind === 'stalemate' ? 'Stalemate' : g.record ? 'Two players' : 'Pick your pieces',
+        } as const
+      : null;
+  const tableWords = ollie ? null : (ended ?? (g.record ? lastMoveWords(g.record) : setupWords(g.nextOpponent)));
+
   const props: RailProps = {
     layout,
     mode: g.mode,
-    opponent: {
+    opponent: friendHeader ?? {
       level: g.level,
       name: opponentSide,
       status: practice ? 'Practice' : `${g.level === 6 && !layout.compact ? 'Level 6 · Max' : `Level ${g.level}`} · ${statusWord(g)}`,
@@ -121,7 +150,20 @@ export function TableApp() {
       onToggleVoice: toggleVoice,
       followUp: coach.followUp ? { label: coach.followUp.label, onPress: () => useCoach.getState().showMe() } : null,
       onWatch: coach.canWatch ? () => useCoach.getState().watch() : null,
-      sidePicker: g.machine === 'setup' && !practice ? { onPick: g.chooseSide, onPickOpening: g.startOpeningLesson } : null,
+      sidePicker:
+        g.machine === 'setup' && !practice
+          ? {
+              opponent: {
+                value: g.nextOpponent,
+                onChange: g.chooseOpponent,
+                ollieHelps: g.settings.ollieWithFriend,
+                onOllieHelps: (on) => g.setSetting('ollieWithFriend', on),
+              },
+              onPick: g.chooseSide,
+              onPickOpening: !friend && ollie ? g.startOpeningLesson : undefined,
+            }
+          : null,
+      idleHint: g.machine === 'friendTurn' ? `${SIDE_NAME[handOf(g)]} is thinking. Ollie waits for your turn.` : undefined,
       owl: {
         listening: coach.phase === 'listening',
         sentenceKey: coach.sentenceKey || null,
@@ -129,6 +171,7 @@ export function TableApp() {
         onTap: g.machine === 'nudgeOpen' ? g.nudgeShow : undefined,
       },
     },
+    table: tableWords,
     ask: {
       state: coach.phase === 'listening' ? 'listening' : coach.phase === 'thinking' ? 'thinking' : coach.phase === 'speaking' ? 'speaking' : 'idle',
       micReady: coach.mic === 'ready',
@@ -139,11 +182,12 @@ export function TableApp() {
       onStop: () => useCoach.getState().stop(),
     },
     dock:
-      inGame && g.machine !== 'setup'
+      inGame && ollie && g.machine !== 'setup'
         ? {
             tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opponentSide, opponentIsOllie: false, opponentHasMoved }),
             thinking: coach.phase === 'thinking',
             listening: coach.phase === 'listening',
+            resting: g.machine === 'friendTurn',
             onTile: (id) => useCoach.getState().tile(id as Tile),
             onVoiceTap: voice.toggleListen,
           }
@@ -161,7 +205,7 @@ export function TableApp() {
     },
     quiet: {
       tiles:
-        coach.tiles && inGame
+        coach.tiles && inGame && ollie
           ? {
               tiles: tilesFor(g.mode, { piece: selectedPiece, opponentShortName: opponentSide, opponentIsOllie: false, opponentHasMoved }),
               onTile: (id) => useCoach.getState().tile(id as Tile),
@@ -170,8 +214,8 @@ export function TableApp() {
           : null,
       badge: g.badge && !practice ? { key: g.badge.key, title: g.badge.title, kicker: g.badge.kicker, tuck: g.badge.tuck, onTap: g.badgeTap, onTucked: g.badgeTucked } : null,
       faceDown: g.faceDown && !practice ? { onTap: g.faceDownTap } : null,
-      picker: g.pickerOpen && !practice ? { current: g.level, onPick: g.pickLevel } : null,
-      ladder: g.ladderOffer && g.machine === 'setup' ? { current: g.level, offered: g.ladderOffer, onPick: g.pickLevel } : null,
+      picker: g.pickerOpen && !practice && !friend ? { current: g.level, onPick: g.pickLevel } : null,
+      ladder: g.ladderOffer && g.machine === 'setup' && !friend ? { current: g.level, offered: g.ladderOffer, onPick: g.pickLevel } : null,
       grownup:
         grown && g.settings.moveList && g.record && !practice
           ? {
@@ -201,7 +245,8 @@ export function TableApp() {
       onMode: g.setMode,
       level: g.level,
       onLevel: g.pickLevel,
-      onStartOpening: g.startOpeningLesson,
+      opponent: opponentOf(g),
+      onStartOpening: g.settings.ollie ? g.startOpeningLesson : undefined,
       playerName: g.saved.playerName,
       onPlayerName: g.setPlayerName,
       settings: g.settings,
@@ -237,7 +282,8 @@ export function TableApp() {
   };
 
   const interactive =
-    (g.machine === 'playerTurn' || g.machine === 'nudgeOpen' || (!!practice && practice.phase === 'waiting')) && !g.demo && !g.cornerOpen;
+    orientation === facing &&
+    (g.machine === 'playerTurn' || g.machine === 'friendTurn' || g.machine === 'nudgeOpen' || (!!practice && practice.phase === 'waiting')) && !g.demo && !g.cornerOpen;
 
   return (
     <main className="table" data-layout={layout.mode} style={layout.viewport}>
@@ -255,7 +301,7 @@ export function TableApp() {
           const piece = tryLoad(fen)?.get(sq);
           if (!piece) return false;
           if (practice) return piece.color === fen.split(' ')[1];
-          return piece.color === (g.record?.playerColour ?? 'w');
+          return piece.color === handOf(g);
         }}
         onSelect={(sq) => {
           if (!sq) useCoach.getState().boardTap();
