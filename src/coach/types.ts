@@ -1,4 +1,4 @@
-// Shared coach types: marks the board draws (DESIGN.md 3.6), intents (7.3), plans (7.5).
+// Shared coach types: marks the board draws, intents, plans.
 import type { DemoScript as BoardDemoScript } from '../board/types';
 import type { PieceSymbol, Square } from '../chess/types';
 
@@ -92,7 +92,7 @@ export interface ParsedIntent {
   text: string;
 }
 
-/** A line id from Appendix B, such as 'safe.free' or 'hint.take.3'. */
+/** A line id from lines.ts, such as 'safe.free' or 'hint.take.3'. */
 export type LineId = string;
 
 export interface ConceptChip {

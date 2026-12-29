@@ -1,4 +1,4 @@
-// The intent parser (DESIGN.md 7.3). No model involved: lowercase, strip punctuation, apply the
+// The intent parser. No model involved: lowercase, strip punctuation, apply the
 // word fixes, then test the patterns in order. Tiles and voice both end up as a ParsedIntent.
 import type { PieceSymbol, Square } from '../chess/types';
 import { PIECE_NAME } from '../chess/types';
@@ -44,7 +44,7 @@ function clean(text: string): string {
     .trim();
 }
 
-/** The word fixes of DESIGN.md 7.3, exactly. */
+/** Fixes for words the recogniser often mishears. */
 function fixWords(text: string): string {
   return text
     .replace(/\b(?:on passant|in passing|on pass on)\b/g, 'en passant')
@@ -131,7 +131,7 @@ interface Rule {
   grownupOnly?: boolean;
 }
 
-// In the order of DESIGN.md 7.3. EXPLAIN sits between REPEAT and SAFE and is handled in place.
+// Order matters. EXPLAIN sits between REPEAT and SAFE and is handled in place.
 const BEFORE_EXPLAIN: readonly Rule[] = [
   { intent: 'STOP', patterns: [/\bstop\b/, /\bquiet\b/, /\bsh+\b/] },
   { intent: 'UNDO', patterns: [/\btake back\b/, /\bundo\b/, /\bgo back\b/, /\btake it back\b/] },
@@ -171,7 +171,7 @@ function matches(rule: Rule, text: string, mode: Mode): boolean {
   return rule.patterns.some((re) => re.test(text));
 }
 
-/** Turns one spoken or typed question into an intent (DESIGN.md 7.3). */
+/** Turns one spoken or typed question into an intent. */
 export function parseIntent(raw: string, mode: Mode): ParsedIntent {
   const text = normalizeQuestion(raw);
   for (const rule of BEFORE_EXPLAIN) if (matches(rule, text, mode)) return { intent: rule.intent, text };

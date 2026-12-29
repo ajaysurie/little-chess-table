@@ -35,7 +35,7 @@ function at(sq: Square, dx = 0, dy = 0, kind: PointerKind = 'touch', id = 1) {
   return { id, kind, x: c.x + dx, y: c.y + dy };
 }
 
-describe('tap (DESIGN.md 4.1)', () => {
+describe('tap', () => {
   it('tapping one of your pieces selects it with the pick-up sound', () => {
     const m = new PointerMachine();
     expect(m.down(at('e2'), ctx())).toEqual([{ type: 'capture' }, { type: 'select', square: 'e2' }, { type: 'pickup', square: 'e2' }]);
@@ -74,7 +74,7 @@ describe('tap (DESIGN.md 4.1)', () => {
   });
 });
 
-describe('drag (DESIGN.md 4.2)', () => {
+describe('drag', () => {
   it('a touch becomes a drag only after moving more than 8px', () => {
     const m = new PointerMachine();
     m.down(at('e2'), ctx());

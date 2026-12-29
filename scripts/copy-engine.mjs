@@ -1,5 +1,5 @@
 // Copies the single-threaded lite Stockfish build out of node_modules so it is served
-// as a plain classic worker beside its wasm (DESIGN.md 6.2). Never bundled.
+// as a plain classic worker beside its wasm. Never bundled.
 import { copyFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

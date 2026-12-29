@@ -53,7 +53,7 @@ export function factsFor(fen: string, opts: FactsOptions = {}): PositionFacts {
   return facts;
 }
 
-/** Facts with the real engine's `facts` profile: 3 lines, depth 12 (DESIGN.md 6.3). */
+/** Facts with the real engine's `facts` profile: 3 lines, depth 12. */
 export async function factsWithEngine(
   engine: EngineWorker,
   fen: string,

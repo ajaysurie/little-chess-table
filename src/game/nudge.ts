@@ -1,4 +1,4 @@
-// The look-closer nudge (DESIGN.md 8.1): the trigger rule as a pure function, and the limits on how
+// The look-closer nudge: the trigger rule as a pure function, and the limits on how
 // often it may show. P0 is the position before the player's move and P1 the position after it.
 import type { Chess, Move } from 'chess.js';
 import type { Color, PieceSymbol, Square, Threat } from '../chess/types';

@@ -1,4 +1,4 @@
-// The rail wired to its dev harness (railScenes.ts): every state of DESIGN.md 2.1 and 8 can be shown
+// The rail wired to its dev harness (railScenes.ts): every state can be shown
 // with ?harness=rail&scene=<name>, and every control does something believable.
 import { useEffect, useMemo } from 'react';
 import type { SoundName } from '../audio/types';

@@ -1,4 +1,4 @@
-// Anthropic adapter (DESIGN.md 7.8). Written after loading the claude-api skill on 2026-12-10, following its
+// Anthropic adapter. Written after loading the claude-api skill on 2026-12-10, following its
 // current defaults for claude-opus-5-5:
 // - The official SDK, imported on demand so it never weighs on the first paint, created with the grown-up's
 //   key and dangerouslyAllowBrowser (the key lives on this iPad by design, and the corner says so).

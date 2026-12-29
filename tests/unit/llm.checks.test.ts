@@ -182,7 +182,7 @@ describe('check 5: Kid Mode words', () => {
     'I think Sleepy Cub was not looking. Did Sleepy Cub leave something open?',
     'The knight now looks at your queen.',
     'Take the piece that attacks it.',
-  ])('passes the Appendix B wording "%s"', (say) => {
+  ])('passes the scripted wording "%s"', (say) => {
     expect(checkReply(reply(say), kid).ok).toBe(true);
   });
 });

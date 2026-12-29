@@ -1,4 +1,4 @@
-// The rules-only chooser for when the engine is down (DESIGN.md 6.2): prefer winning captures by
+// The rules-only chooser for when the engine is down: prefer winning captures by
 // exchange gain, avoid moves that leave pieces in danger, and pick among equals with the seeded
 // generator. It always returns a legal move while one exists.
 import { exchange } from '../../chess/exchange';

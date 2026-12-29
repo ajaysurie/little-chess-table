@@ -1,4 +1,4 @@
-// Practice progress (DESIGN.md 8.4, 9.4): a tier per type, the pool of positions from his own games,
+// Practice progress: a tier per type, the pool of positions from his own games,
 // the ready list, and the five positions of the next set. Pure: each function returns a new record and
 // leaves its input alone. Progress is never shown to him.
 import starterData from '../data/practice-starter.json';
@@ -83,7 +83,7 @@ function helpOf(p: TypeProgress | undefined): boolean[] {
 // ---------------------------------------------------------------- his own games
 
 /**
- * Adds a nudge to the pool (DESIGN.md 8.1 saves one per nudge). Skips a repeat and a nudge that cannot
+ * Adds a nudge to the pool, one per nudge. Skips a repeat and a nudge that cannot
  * become a fair Save or Find the safe square position. Keeps the newest 20.
  */
 export function addToPool(record: PracticeRecord, nudge: NudgeSample): PracticeRecord {

@@ -1,4 +1,4 @@
-// Position facts (DESIGN.md 6.5): one object per position, built from the rules, the exchange
+// Position facts: one object per position, built from the rules, the exchange
 // calculation, the tactic detectors and engine lines passed in. Pure: nothing here runs the engine.
 // The coach renders every line from these fields and nothing else.
 import type { Chess } from 'chess.js';

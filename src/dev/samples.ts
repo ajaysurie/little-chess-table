@@ -58,7 +58,7 @@ export const MARK_SAMPLES: MarkSample[] = [
   },
 ];
 
-/** castling (8.3): the ghost king slides two squares, then the ghost rook jumps over him */
+/** castling: the ghost king slides two squares, then the ghost rook jumps over him */
 export const CASTLING_DEMO: DemoScript = {
   durationMs: 3800,
   steps: [
@@ -87,7 +87,7 @@ export const CASTLING_DEMO: DemoScript = {
   ],
 };
 
-/** en passant (8.3): the enemy pawn's two-step as a dotted trail, the skipped square glows brass,
+/** en passant: the enemy pawn's two-step as a dotted trail, the skipped square glows brass,
  *  then the ghost pawn takes onto that square and the passed pawn fades */
 export const EN_PASSANT_DEMO: DemoScript = {
   durationMs: 4200,

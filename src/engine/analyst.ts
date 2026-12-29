@@ -1,4 +1,4 @@
-// The analyst worker's search profiles (DESIGN.md 6.3), a bounded cache by position, and the order
+// The analyst worker's search profiles, a bounded cache by position, and the order
 // searches run in. The analyst always searches at full strength: it never sends an Elo.
 //
 // The analyst keeps its own queue and gives the worker one search at a time ({supersede: false}), so

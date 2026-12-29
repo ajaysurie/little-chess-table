@@ -1,4 +1,4 @@
-// The app's access to its two engine workers (DESIGN.md 6.2, 9.6, trap 12). The workers are created once,
+// The app's access to its two engine workers. The workers are created once,
 // in engines.ts, and started after the board's first paint: main.tsx calls startEngines() then. Game and
 // coach code awaits whenEngines(), so a search asked for before the first paint simply waits for it.
 import { getEngines } from './engines';

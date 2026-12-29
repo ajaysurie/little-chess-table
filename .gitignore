@@ -7,4 +7,5 @@ DESIGN.md
 test-results
 playwright-report
 .vercel
+.env*
 .DS_Store

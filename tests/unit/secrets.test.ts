@@ -26,7 +26,7 @@ function withMoveNumber(fen: string, n: number): string {
   return fen.replace(/\d+$/, String(n));
 }
 
-describe('secret detection (DESIGN.md 8.3)', () => {
+describe('secret detection', () => {
   it('U5: en passant is available to the player, and only on the player turn', () => {
     const hits = availableSecrets(U5, undefined, 'w');
     expect(hits.map((h) => [h.secret, h.by, h.motif.move.uci])).toEqual([['enPassant', 'player', 'e5d6']]);
@@ -103,7 +103,7 @@ describe('secrets confirmed by the real engine', () => {
   });
 });
 
-describe('badge rules (8.3, Kid Mode)', () => {
+describe('badge rules (Kid Mode)', () => {
   const castle = (by: 'player' | 'opponent'): SecretMoveEvent => ({ by, fenBefore: U6, move: 'e1g1', played: playedSecrets(U6, 'e1g1', by) });
   const enPassant = (by: 'player' | 'opponent'): SecretMoveEvent => ({ by, fenBefore: U5, move: 'e5d6', played: playedSecrets(U5, 'e5d6', by) });
   const promote = (by: 'player' | 'opponent'): SecretMoveEvent => ({ by, fenBefore: U7, move: 'e7e8q', played: playedSecrets(U7, 'e7e8q', by) });

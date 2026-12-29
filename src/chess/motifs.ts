@@ -1,4 +1,4 @@
-// Tactic detectors (DESIGN.md 6.6). Geometry finds a candidate and the engine confirms it, so a tactic
+// Tactic detectors. Geometry finds a candidate and the engine confirms it, so a tactic
 // that loses is never named. Castling, en passant and promotion come from the chess.js move flags and
 // need no confirmation.
 import type { Chess, Move } from 'chess.js';
@@ -225,7 +225,7 @@ type GainFor = (square: Square) => number | null;
 
 /**
  * Gains for the mover in the position after its move, with the turn swapped back to it. The swapped
- * position is built once, on first use. Null while the other side is in check (6.4).
+ * position is built once, on first use. Null while the other side is in check.
  */
 function moverGains(chess: Chess, mover: Color): GainFor {
   let pos: Chess | null | undefined;

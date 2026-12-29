@@ -10,7 +10,7 @@ function kinds(fen: string, lines?: EngineLine[]): string[] {
   return endgameIdeas(fen, 'w', lines).map((i) => i.lineId);
 }
 
-describe('endgame ideas from the position alone (DESIGN.md 8.6)', () => {
+describe('endgame ideas from the position alone', () => {
   it('nothing outside the endgame', () => {
     expect(endgameIdeas(START_FEN, 'w')).toEqual([]);
     expect(isEndgameMaterial(load(START_FEN))).toBe(false);

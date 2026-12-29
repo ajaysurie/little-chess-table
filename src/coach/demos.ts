@@ -1,6 +1,6 @@
-// The secret-move demos (DESIGN.md 8.3): timed scripts of ghost pieces, brass step numbers, arrows,
+// The secret-move demos: timed scripts of ghost pieces, brass step numbers, arrows,
 // trails and check glows, acted out over the real board while the real pieces dim to 55%. The real
-// position never changes. EXPLAIN (7.5) reuses them, with a live example when the board has one.
+// position never changes. EXPLAIN reuses them, with a live example when the board has one.
 import type { Chess, Move } from '../chess/rules';
 import { fileIndex, flipTurn, kingSquare, opposite, parseUci, playUci, rankIndex, squareAt, tryLoad } from '../chess/rules';
 import type { Color, Motif, PieceSymbol, SecretKind, Square } from '../chess/types';
@@ -331,7 +331,7 @@ export function demoScript(secret: SecretKind, fen: string, uci: string): DemoSc
   }
 }
 
-// Textbook examples for EXPLAIN when the live board has none (the positions of DESIGN.md 10.1).
+// Textbook examples for EXPLAIN when the live board has none.
 const EXAMPLES: Record<SecretKind, { fen: string; uci: string }> = {
   castling: { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', uci: 'e1g1' },
   enPassant: { fen: 'rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3', uci: 'e5d6' },
@@ -445,7 +445,7 @@ function pieceDemo(piece: PieceSymbol, fen: string, player: Color): DemoScript {
 }
 
 /**
- * The board demo for an EXPLAIN topic (DESIGN.md 7.5): a piece topic shows the piece as a ghost on
+ * The board demo for an EXPLAIN topic: a piece topic shows the piece as a ghost on
  * a clear square with where it can go; castling, en passant, promotion, fork and pin use the 8.3
  * demo on the player's own example when the board has one, else on a textbook position (turned
  * round for Black, so its `fen` differs from the live board). Check, checkmate and stalemate have

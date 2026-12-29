@@ -1,4 +1,4 @@
-// The opponent row (DESIGN.md 2.1, 3.2, 8.2, 8.4): the level token, the opponent's name in Fraunces and
+// The opponent row: the level token, the opponent's name in Fraunces and
 // one status word. Tapping the token opens the opponent picker. In practice the row reads "Practice"
 // and shows five small holes; a wooden peg drops into one after each position.
 import { useRef } from 'react';

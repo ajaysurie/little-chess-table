@@ -1,4 +1,4 @@
-/* The page and the table (DESIGN.md 2.3, 3.3). Touch rules: manipulation everywhere, no selection,
+/* The page and the table. Touch rules: manipulation everywhere, no selection,
    no callout, no context menu, no overscroll bounce, no pinch zoom, a fixed body. */
 *,
 *::before,

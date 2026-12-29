@@ -1,4 +1,4 @@
-// Moves the piece elements (DESIGN.md 3.7). React decides which pieces exist; this controller decides
+// Moves the piece elements. React decides which pieces exist; this controller decides
 // where each one is drawn, frame by frame, with the one spring. Only transform and opacity change.
 import type { Color, PieceSymbol, Square } from '../chess/types';
 import { fileOf, rankOf, squareOrigin } from './geometry';
@@ -217,7 +217,7 @@ export class PieceMotion {
       st.opacity = item.fade < 1 ? String(r4(Math.max(0, item.fade))) : '';
       st.zIndex = String(SHADOW_Z[item.layer]);
       // touching the board: a tight contact shadow. Rising: it lets go, the ambient one fades to 18%
-      // (3.7) and a larger, softer one takes over
+      // and a larger, softer one takes over
       const lifted = L > 0.001;
       if (item.contact) item.contact.style.opacity = lifted ? String(r4(Math.max(0, 1 - 2.2 * L))) : '';
       if (item.ambient) item.ambient.style.opacity = lifted ? String(r4(1 - 0.4 * Math.min(1, L))) : '';

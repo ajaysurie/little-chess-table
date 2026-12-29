@@ -1,4 +1,4 @@
-// The captured pieces (DESIGN.md 2.1, 2.2, 3.7). Landscape: the 64 px column left of the board, 30 px
+// The captured pieces. Landscape: the 64 px column left of the board, 30 px
 // pieces two to a row; the top half holds what the opponent took, the bottom half what the player
 // took, each pile growing from its own end. Portrait: two 26 px rows, the opponent's under the
 // opponent's name and the player's along the top inside edge of the card. A new piece slides in over

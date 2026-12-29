@@ -1,5 +1,5 @@
-// The language model's instructions (DESIGN.md 7.8). The system prompt is the spec's text word for word,
-// except that the first line names the coach: Ollie, the little wooden owl.
+// The language model's instructions. The first line names the coach: Ollie, the little
+// wooden owl. The server (api/coach.ts) builds the prompt from this file too.
 import type { Mode } from '../types';
 import type { LlmRequest } from './types';
 

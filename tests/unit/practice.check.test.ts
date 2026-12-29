@@ -174,7 +174,7 @@ describe('answers of the wrong kind', () => {
   });
 });
 
-describe('practice lines (Appendix B)', () => {
+describe('practice lines', () => {
   it('names the piece only for the lines that have a {piece} slot', () => {
     expect(practiceLines(position(DECOY, 'save', { piece: 'h4' }))).toEqual([{ lineId: 'practice.save', slots: { piece: 'bishop' } }]);
     expect(practiceLines(position(DECOY, 'spot'))).toEqual([{ lineId: 'practice.spot', slots: {} }]);

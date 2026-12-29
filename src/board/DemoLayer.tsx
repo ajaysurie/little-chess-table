@@ -1,4 +1,4 @@
-// Ghost demos (DESIGN.md 8.3): ghost copies act a secret out over the real board for 3 to 5 seconds.
+// Ghost demos: ghost copies act a secret out over the real board for 3 to 5 seconds.
 // Real pieces dim to 55%, a tap anywhere ends it, and the real position is never changed.
 // Ghosts reuse the piece tracker and motion, so a ghost glides from step to step like a real piece.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';

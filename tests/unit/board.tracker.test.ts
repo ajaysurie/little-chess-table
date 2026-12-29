@@ -36,7 +36,7 @@ describe('placement helpers', () => {
   });
 });
 
-describe('pieceTracker: stable identities (DESIGN.md 3.7)', () => {
+describe('pieceTracker: stable identities', () => {
   it('a quiet move keeps every id and moves one piece', () => {
     const s0 = track(START_FEN);
     const r = trackPieces(s0, placementFromFen(play(START_FEN, 'e2e4')));

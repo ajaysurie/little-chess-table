@@ -1,6 +1,6 @@
-// The offline coach (DESIGN.md 7.5): intent + position facts -> plan { marks, line id, slots }.
+// The offline coach: intent + position facts -> plan { marks, line id, slots }.
 // Marks are drawn the moment the plan exists and the line follows. Every statement traces to the
-// PositionFacts or to the exchange calculation on its FEN (DESIGN.md 6.1).
+// PositionFacts or to the exchange calculation on its FEN.
 import type { Chess, Move } from '../chess/rules';
 import { findMove, flipTurn, kingSquare, opposite, parseUci, tryLoad } from '../chess/rules';
 import { captureGain, capturesOnto, guards as guardsOf, threatsIn } from '../chess/exchange';
@@ -109,7 +109,7 @@ export function byGain(threats: readonly Threat[]): Threat[] {
   return [...threats].sort((a, b) => b.gain - a.gain);
 }
 
-/** A confirmed tactic the player could play with this move (DESIGN.md 6.6), if any. */
+/** A confirmed tactic the player could play with this move, if any. */
 export function confirmedTactic(facts: PositionFacts, uci: string): Motif | undefined {
   return facts.motifs.find(
     (m) => m.status === 'available' && m.confirmed && m.by === facts.player && m.move.uci === uci && TACTICS.has(m.kind),
@@ -117,7 +117,7 @@ export function confirmedTactic(facts: PositionFacts, uci: string): Motif | unde
 }
 
 // ---------------------------------------------------------------------------------------------
-// Marks: limits (DESIGN.md 3.6) and fact ids for the optional language model (7.8).
+// Marks: limits and fact ids for the optional language model.
 
 /** Keeps at most 3 danger rings, 2 arrows, 4 guard lines and 8 dots, first ones first, no repeats. */
 export function limitMarks(marks: readonly Mark[]): Mark[] {
@@ -191,7 +191,7 @@ export function finishPlan(plan: CoachPlan, facts: PositionFacts): CoachPlan {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Rule facts only, for when the engine is down (DESIGN.md 6.2).
+// Rule facts only, for when the engine is down.
 
 function plainBonus(m: Move, side: Color): number {
   if (m.isKingsideCastle() || m.isQueensideCastle()) return 0.3;
@@ -826,7 +826,7 @@ function positionPlan(ctx: PlanContext): CoachPlan {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The offline plan for an intent (DESIGN.md 7.5). HINT goes through nextHint() in hintLadder.ts,
+ * The offline plan for an intent. HINT goes through nextHint() in hintLadder.ts,
  * because a hint has steps. STOP, UNDO, NEW_GAME and REPEAT are actions for the app, so their plan
  * has no line. OTHER gives the "I can help with these." line (the app then opens the tiles).
  * For EXPLAIN, explainDemo() in demos.ts gives the board demo that goes with the line.

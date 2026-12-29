@@ -1,4 +1,4 @@
-// Thin wrapper over chess.js (DESIGN.md 9.2). Never passes raw input to move(): every move is
+// Thin wrapper over chess.js. Never passes raw input to move(): every move is
 // chosen from the legal list, so nothing here throws on an illegal try.
 import { Chess, SQUARES } from 'chess.js';
 import type { Move } from 'chess.js';
@@ -99,7 +99,7 @@ export function isPromotion(chess: Chess, from: Square, to: Square): boolean {
 }
 
 /**
- * Swap the side to move and clear the en passant field (DESIGN.md 6.4, 9.7 trap 10).
+ * Swap the side to move and clear the en passant field.
  * Returns null while the side to move is in check: the swapped position would be illegal.
  */
 export function flipTurn(fen: string): string | null {

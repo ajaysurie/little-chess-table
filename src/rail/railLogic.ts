@@ -5,7 +5,7 @@ import type { Color, PieceSymbol } from '../chess/types';
 import type { Mode } from '../coach/types';
 import type { Rect } from '../layout/computeLayout';
 
-// ---------- opponents (DESIGN.md 8.2) ----------
+// ---------- opponents ----------
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6;
 export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6];
@@ -74,7 +74,7 @@ export function pipOffsets(pips: number): [number, number][] {
   }
 }
 
-// ---------- touch spacing (DESIGN.md 2.3) ----------
+// ---------- touch spacing ----------
 
 /** every control a child uses is at least this big, with at least KID_GAP between neighbours */
 export const KID_MIN = 60;
@@ -87,7 +87,7 @@ export interface ShelfSlots {
 }
 
 /**
- * Where the four shelf buttons go. The spec's 62px buttons spread over the rail when they fit with at
+ * Where the four shelf buttons go. The 62px buttons spread over the rail when they fit with at
  * least 12 between them. A narrow rail (268 on the iPad Air) cannot hold four 62s 12 apart, so the
  * buttons step down to 60 and the row widens evenly past the rail edges, never closer than `minLeft`
  * (12 from the board) or past `maxRight` (16 from the screen edge).
@@ -120,7 +120,7 @@ export function shelfSlots(row: Rect, minLeft: number, maxRight: number, count =
   return at(s, lo, Math.max(0, (width - count * s) / (count - 1)));
 }
 
-// ---------- the coach card (DESIGN.md 2.2, 3.5, 3.7) ----------
+// ---------- the coach card ----------
 
 export interface CardSizeInput {
   /** the owl area at rest (196, or 140 on a short rail) */
@@ -142,7 +142,7 @@ export function cardSize(o: CardSizeInput): { owl: number; height: number } {
   return { owl, height: Math.min(Math.max(limit, owl), owl + o.body) };
 }
 
-// ---------- question tiles (DESIGN.md 7.2) ----------
+// ---------- question tiles ----------
 
 /** The same ids as the coach's tiles (coach/intents.ts `Tile`). */
 export type TileId = 'safe' | 'hint' | 'why' | 'take' | 'best' | 'threat' | 'position';
@@ -214,7 +214,7 @@ export function tileGrid(arrangement: 'grid' | 'row', width: number, room = TILE
   return { columns: cols, rows: 1, tileWidth: Math.floor((width - (cols - 1) * gap) / cols), tileHeight, gap, height: tileHeight };
 }
 
-// ---------- captured pieces (DESIGN.md 2.1) ----------
+// ---------- captured pieces ----------
 
 /** colour + piece letter, the same as the board's PieceCode ('wp', 'bq', ...) */
 export type CapturedCode = `${Color}${PieceSymbol}`;
@@ -245,7 +245,7 @@ export function capturedDifference(byPlayer: readonly CapturedCode[], byOpponent
   return sum(byPlayer) - sum(byOpponent);
 }
 
-// ---------- move list and opening (DESIGN.md 8.6) ----------
+// ---------- move list and opening ----------
 
 export interface MoveEntry {
   san: string;
@@ -310,7 +310,7 @@ export function shareFromWdl(wdl: readonly [number, number, number]): number {
   return Math.max(0, Math.min(1, (w + d / 2) / 1000));
 }
 
-// ---------- the Ask button: tap or hold (DESIGN.md 7.2) ----------
+// ---------- the Ask button: tap or hold ----------
 
 export type TapHoldPhase = { kind: 'idle' } | { kind: 'pressing'; since: number } | { kind: 'holding'; since: number };
 export type TapHoldEvent = { type: 'down' | 'up' | 'cancel' | 'time'; now: number };
@@ -363,7 +363,7 @@ export function sentencesOf(line: string): string[] {
   return out;
 }
 
-// ---------- the portrait card body (DESIGN.md 2.2) ----------
+// ---------- the portrait card body ----------
 
 export interface PortraitBodyPlan {
   /** the line's words step aside (Ollie still says them) */

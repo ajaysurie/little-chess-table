@@ -1,4 +1,4 @@
-// Shared chess types (DESIGN.md 6.4 to 6.6). Pure data: no React, no DOM, no engine.
+// Shared chess types. Pure data: no React, no DOM, no engine.
 import type { Color, PieceSymbol, Square } from 'chess.js';
 
 export type { Color, PieceSymbol, Square };
@@ -149,7 +149,7 @@ export type MotifKind =
   | 'enPassant'
   | 'promotion';
 
-/** The six secrets Kid can collect (DESIGN.md 8.3). */
+/** The six secrets Kid can collect. */
 export type SecretKind = 'castling' | 'enPassant' | 'promotion' | 'fork' | 'pin' | 'discoveredCheck';
 
 export interface MotifMove {

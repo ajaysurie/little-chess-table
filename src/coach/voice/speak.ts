@@ -1,4 +1,4 @@
-// Ollie's voice (DESIGN.md 7.4, traps 2 and 3). Every Kid Mode line is spoken and shown; this module only
+// Ollie's voice. Every Kid Mode line is spoken and shown; this module only
 // speaks. Three modes: 'real' uses speechSynthesis, 'mock' records lines for tests and only waits, 'none'
 // behaves as if no voice exists (text timing only). Nothing here throws or logs.
 import type { Mode } from '../types';
@@ -79,7 +79,7 @@ export interface Speaker {
   setRate(rate: number): void;
 }
 
-/** Rate and pitch per mode (DESIGN.md 7.4). */
+/** Rate and pitch per mode. */
 export const VOICE_SETTINGS: Readonly<Record<Mode, { rate: number; pitch: number }>> = {
   kid: { rate: 0.92, pitch: 1.05 },
   grownup: { rate: 1, pitch: 1 },

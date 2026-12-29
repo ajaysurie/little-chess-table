@@ -9,7 +9,7 @@ function detail(fen: string, uci: string, purpose: string) {
   return moveFacts(fen, uci).details.find((d) => d.purpose === purpose);
 }
 
-describe('why a move was played (DESIGN.md 6.5)', () => {
+describe('why a move was played', () => {
   it('describes the move itself', () => {
     const f = moveFacts(U13, 'b5c6');
     expect(f).toMatchObject({ san: 'Bxc6', uci: 'b5c6', from: 'b5', to: 'c6', color: 'w', piece: 'b', captured: 'n' });

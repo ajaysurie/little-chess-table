@@ -1,4 +1,4 @@
-// Listening (DESIGN.md 7.3, trap 4). Off until a grown-up turns on "Ollie can listen". Recognition can be
+// Listening. Off until a grown-up turns on "Ollie can listen". Recognition can be
 // missing, blocked or broken (often inside an installed home-screen app), so every failure resolves to a
 // result the coach can fall back from; nothing here throws or logs. No audio is kept.
 
@@ -6,7 +6,7 @@ export type MicSupport = 'unsupported' | 'available';
 /** unheard: say "I did not hear you" and open the tiles. blocked: turn listening off. network: tiles, no line. */
 export type ListenError = 'unheard' | 'blocked' | 'network';
 export type ListenResult = { ok: true; alternatives: string[] } | { ok: false; error: ListenError };
-/** What the one-second test listen found, in the microphone states of DESIGN.md 9.3. */
+/** What the one-second test listen found. */
 export type TestListenResult = 'ready' | 'blocked' | 'unsupported';
 
 // The DOM lib has no SpeechRecognition types, so these describe the parts this module uses.
@@ -98,7 +98,7 @@ export function micSupport(Recognition: RecognitionConstructor | undefined = rec
   return typeof Recognition === 'function' ? 'available' : 'unsupported';
 }
 
-/** DESIGN.md 7.3 error mapping. Codes the spec does not list fall back to the tiles with no line. */
+/** Error mapping. Codes not listed here fall back to the tiles with no line. */
 export function mapListenError(code: string): ListenError {
   switch (code) {
     case 'no-speech':

@@ -1,4 +1,4 @@
-// One Stockfish worker: handshake, one search at a time, stop, restart once (DESIGN.md 6.2).
+// One Stockfish worker: handshake, one search at a time, stop, restart once.
 // Transport-agnostic so unit tests drive the real engine in Node through the same code.
 import type { EngineLine } from '../chess/types';
 import { sanOf } from '../chess/rules';
@@ -361,7 +361,7 @@ export class EngineWorker {
   }
 }
 
-/** Browser transport: a classic worker at a fixed URL beside its wasm (DESIGN.md 9.7 trap 7). */
+/** Browser transport: a classic worker at a fixed URL beside its wasm. */
 export function workerTransport(url: string): EngineTransport {
   const w = new Worker(url);
   return {

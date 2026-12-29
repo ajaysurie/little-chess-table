@@ -1,4 +1,4 @@
-// Practice data shapes (DESIGN.md 8.4, 9.4). Plain data, so a position travels unchanged through the
+// Practice data shapes. Plain data, so a position travels unchanged through the
 // generator worker, localStorage and the static starter JSON.
 import type { Square } from '../chess/types';
 
@@ -37,7 +37,7 @@ export interface PracticePosition {
   fromOwnGame?: boolean;
 }
 
-/** Progress for one type (saved under `practice.tiers[type]`, DESIGN.md 9.4). */
+/** Progress for one type (saved under `practice.tiers[type]`). */
 export interface TypeProgress {
   tier: number;
   /** right on the first try, oldest first, at most 5 */
@@ -59,7 +59,7 @@ export interface PoolEntry {
   solvedFirstTry: number;
 }
 
-/** The saved practice record (DESIGN.md 9.4). */
+/** The saved practice record. */
 export interface PracticeRecord {
   tiers: Record<string, TypeProgress>;
   pool: PoolEntry[];

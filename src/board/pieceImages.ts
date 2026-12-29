@@ -1,4 +1,4 @@
-// The twelve Staunton pieces (DESIGN.md 3.4, Appendix A). Final artwork: never redrawn here.
+// The twelve Staunton pieces. Final artwork: never redrawn here.
 import type { PieceSymbol } from '../chess/types';
 import type { PieceCode } from './types';
 import wk from '../assets/pieces/wk.svg';
@@ -16,5 +16,5 @@ import bp from '../assets/pieces/bp.svg';
 
 export const PIECE_IMAGES: Record<PieceCode, string> = { wk, wq, wr, wb, wn, wp, bk, bq, br, bb, bn, bp };
 
-/** base half-width in the 100-unit box (Appendix A); sets the width of the board shadow */
+/** base half-width in the 100-unit box; sets the width of the board shadow */
 export const BASE_HALF_WIDTH: Record<PieceSymbol, number> = { k: 25, q: 24, r: 22, n: 22, b: 21, p: 19 };

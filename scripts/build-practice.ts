@@ -1,5 +1,5 @@
 // Writes src/data/practice-starter.json: 30 engine-checked practice positions, 6 per tier with one of
-// each type per tier, so the first sets never wait for the generator (DESIGN.md 8.4). Seeds are fixed,
+// each type per tier, so the first sets never wait for the generator. Seeds are fixed,
 // so a rerun gives the same file. Run: npx tsx scripts/build-practice.ts
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

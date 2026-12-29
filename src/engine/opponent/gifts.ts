@@ -1,4 +1,4 @@
-// Gift moves (DESIGN.md 8.2): the opponent leaves one piece open so the player can practise taking.
+// Gift moves: the opponent leaves one piece open so the player can practise taking.
 // Candidates come from the exchange calculation (pure). The engine then checks that nothing worse
 // hides behind each one, on a worker searching at full strength (no Elo limit).
 import { threatsIn } from '../../chess/exchange';
@@ -139,7 +139,7 @@ export function giftCandidates(fen: string, only?: readonly string[]): GiftCandi
  * The engine check of one gift: depth 10, movetime 400, 2 lines, on the position after the gift.
  * At most 6 candidates are checked per turn, and checking stops once 3 have passed. The score
  * rule allows the opponent's score to fall by at most pointCp * gain + slackCp from its best score
- * before the gift (DESIGN.md 8.2: 100 and 200, read relative to the score before; Ajay, 2026-12-11).
+ * before the gift (100 and 200, read relative to the score before).
  */
 export const GIFT_CHECK = {
   depth: 10,

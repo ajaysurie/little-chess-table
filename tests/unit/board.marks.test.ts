@@ -5,7 +5,7 @@ import type { Square } from '../../src/chess/types';
 
 const squares: Square[] = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8', 'a8', 'h1'];
 
-describe('mark limits (DESIGN.md 3.6)', () => {
+describe('mark limits', () => {
   it('keeps at most 3 danger rings, 2 arrows, 4 guard lines and 8 dots, in the order given', () => {
     const marks: Mark[] = [
       ...squares.map((square): Mark => ({ type: 'danger', square })),

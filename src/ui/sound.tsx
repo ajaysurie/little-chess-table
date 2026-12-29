@@ -1,5 +1,5 @@
 // Sounds asked for by the controls beside the board. The rail never plays audio itself: it names the
-// sound (DESIGN.md 5.3, `press` for every wooden button) and the app's sound module plays it.
+// sound (`press` for every wooden button) and the app's sound module plays it.
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import type { SoundName } from '../audio/types';

@@ -1,5 +1,5 @@
 // Dev screenshots of the board harness in a real browser (chromium, device scale 2), at the three
-// sizes of DESIGN.md 10.2 plus the smallest (S 78) and largest (S 120) squares. Plays taps and real
+// sizes the browser tests use, plus the smallest (S 78) and largest (S 120) squares. Plays taps and real
 // pointer drags (mouse on desktop, touch on the iPads): moves, a capture with its dust, castling,
 // en passant, an illegal drop, the promotion picker (cancelled, then chosen), the marks harness, the
 // wobble, check, the checkmate tip, a ghost demo, a new game, the sparkle, a turned board, and a
@@ -27,7 +27,7 @@ interface Device {
   width: number;
   height: number;
   touch: boolean;
-  /** the square size the layout table promises (DESIGN.md 2.2) */
+  /** the square size the layout table promises */
   S: number;
   /** only the start position: a check of the pieces at this square size */
   startOnly?: boolean;

@@ -18,7 +18,7 @@ export interface Point {
   y: number;
 }
 
-/** A demo acted out by ghosts over the real board (DESIGN.md 8.3). Times are from the start. */
+/** A demo acted out by ghosts over the real board. Times are from the start. */
 export interface DemoStep {
   atMs: number;
   /** marks shown from this step on; ghost marks with the same piece glide from step to step */

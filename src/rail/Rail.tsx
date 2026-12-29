@@ -1,4 +1,4 @@
-// Everything beside the board (DESIGN.md 2.1, 2.2): the opponent row, the quiet zone, Ollie's card,
+// Everything beside the board: the opponent row, the quiet zone, Ollie's card,
 // the Ask Ollie button (or a coach prompt in its place), the shelf, the captured pieces, the whisper
 // bar, the secret badge and tray, and the Grown-Up knob and corner. Presentational: every value comes
 // in through props and every action goes out through a callback. Each piece sits at its rect from

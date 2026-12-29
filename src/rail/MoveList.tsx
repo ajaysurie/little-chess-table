@@ -1,4 +1,4 @@
-// Grown-Up Mode, the quiet zone at rest (DESIGN.md 8.6): the opening's name in Fraunces with its
+// Grown-Up Mode, the quiet zone at rest: the opening's name in Fraunces with its
 // variation and ECO code, one idea line, and the moves in two columns of numbered pairs. The latest
 // move sits on the last-move tint; tap a move to see that position (any touch on the board returns to
 // the live game). Confirmed tactics show as small tags on their move.
@@ -10,7 +10,7 @@ export interface OpeningNameProps {
   /** the table's name, e.g. "Italian Game: Giuoco Pianissimo" */
   name: string;
   eco: string;
-  /** the Appendix C idea line for the family, if there is one */
+  /** the idea line for the family, if there is one */
   idea?: string | null;
   /** portrait: one line, no idea */
   compact?: boolean;

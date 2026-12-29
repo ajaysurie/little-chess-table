@@ -1,4 +1,4 @@
-// Stable piece identities across any position change (DESIGN.md 3.7). One diff explains a move, a
+// Stable piece identities across any position change. One diff explains a move, a
 // capture, castling, en passant, a promotion, a take back, loading a position and a new game, so the
 // same animation code serves all of them. Pure: no DOM, no chess.js.
 import type { Square } from '../chess/types';

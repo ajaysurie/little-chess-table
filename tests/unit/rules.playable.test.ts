@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { START_FEN, isPlayableFen } from '../../src/chess/rules';
 
 describe('isPlayableFen: positions the engine can search', () => {
-  it('accepts ordinary positions, including the test positions of DESIGN.md 10', () => {
+  it('accepts ordinary positions, including the app\'s own test positions', () => {
     expect(isPlayableFen(START_FEN)).toBe(true);
     expect(isPlayableFen('rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3')).toBe(true);
     expect(isPlayableFen('8/4P1k1/8/8/8/8/6K1/8 w - - 0 1')).toBe(true);

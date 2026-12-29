@@ -1,4 +1,4 @@
-// The global guard of DESIGN.md 10.2: any console.error or console.warn, uncaught page error, failed
+// The global guard: any console.error or console.warn, uncaught page error, failed
 // request, HTTP error, request to another origin, or broken image fails the test.
 import { test as base, expect } from '@playwright/test';
 import { App } from './helpers/app';

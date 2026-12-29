@@ -9,7 +9,7 @@ function after(fen: string, uci: string): string {
   return c.fen();
 }
 
-describe('exchange calculation (DESIGN.md 6.4)', () => {
+describe('exchange calculation', () => {
   it('U1: after Ng5 the only black threat is Qxg5 winning the knight', () => {
     const p1 = after('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f3g5');
     const t = threats(p1);

@@ -1,4 +1,4 @@
-// Every sound of DESIGN.md 5.2 and 5.3: the recipes as data, and the two building blocks
+// Every sound: the recipes as data, and the two building blocks
 // (wood strike, marimba note) that turn them into short-lived Web Audio nodes.
 import type { PieceSymbol } from '../chess/types';
 import type { SoundName } from './types';
@@ -186,7 +186,7 @@ const TIP: readonly (readonly [number, number])[] = [
   [0.42, 0.06],
 ];
 
-/** DESIGN.md 5.3, one entry per sound. `f0` is the moving piece's pitch where a sound uses one. */
+/** One entry per sound. `f0` is the moving piece's pitch where a sound uses one. */
 const RECIPES: Record<SoundName, (f0: number) => SoundEvent[]> = {
   pickup: () => [strike(0, PICKUP)],
   clack: (f0) => [strike(0, clack(f0))],
@@ -215,7 +215,7 @@ const RECIPES: Record<SoundName, (f0: number) => SoundEvent[]> = {
     Array.from({ length: 8 }, (_, i) => strike((0.52 * i) / 7, scaleStrike(clack(PIECE_PITCH.p), 0.35))),
 };
 
-/** Every sound name, in the order of DESIGN.md 5.3. */
+/** Every sound name, in order. */
 export const SOUND_NAMES = Object.keys(RECIPES) as SoundName[];
 
 /** The parts of a sound. A missing or unknown piece strikes at pawn pitch. */

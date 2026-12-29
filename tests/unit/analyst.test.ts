@@ -54,7 +54,7 @@ const U4 = 'rnbqkb1r/pppp1ppp/8/4p3/4n3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 4';
 const U6 = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
 const MATE_IN_1 = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1';
 
-describe('analyst profiles (DESIGN.md 6.3)', () => {
+describe('analyst profiles', () => {
   it('match the table', () => {
     expect(ANALYST_PROFILES).toEqual({
       quick: { multipv: 1, depth: 10, movetime: 400, wdl: false, cached: false },

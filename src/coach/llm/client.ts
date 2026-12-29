@@ -1,4 +1,4 @@
-// The one door to a language model (DESIGN.md 7.8). Off unless a grown-up picks a provider. With provider
+// The one door to a language model. The default is this site's own /api/coach. With provider
 // 'none' nothing leaves the iPad. A model gets 2 s in Kid Mode and 4 s in Grown-Up Mode; a late reply is
 // dropped. At most 40 calls an hour. Every reply passes the five checks or is thrown away. The caller speaks
 // the offline line whenever this returns null, and fills {name} in a reply itself.

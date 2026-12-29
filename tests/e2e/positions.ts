@@ -1,4 +1,4 @@
-// Positions from DESIGN.md 10.1 / 10.2, each checked with chess.js.
+// Test positions, each checked with chess.js.
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /** Ng5 hangs the knight to Qxg5 */
 export const U1 = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';

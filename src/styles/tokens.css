@@ -1,4 +1,4 @@
-/* Colour tokens (DESIGN.md 3.1), type (3.2) and shared motion. Every use writes its fallback:
+/* Colour tokens, type and shared motion. Every use writes its fallback:
    var(--token, #value). */
 :root {
   --table: #dfcfba;

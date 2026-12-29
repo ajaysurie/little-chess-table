@@ -1,4 +1,4 @@
-// Google Gemini adapter (DESIGN.md 7.8). Checked on 2026-12-10 against ai.google.dev (through Context7) and a
+// Google Gemini adapter. Checked on 2026-12-10 against ai.google.dev (through Context7) and a
 // live CORS preflight:
 // - Endpoint: POST https://generativelanguage.googleapis.com/v1beta/interactions, the Interactions API, which
 //   Google has recommended for all new projects since it became generally available in June 2026

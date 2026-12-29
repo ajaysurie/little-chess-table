@@ -1,4 +1,4 @@
-// The table's game (DESIGN.md 9.3): one machine for the live game, the look-closer nudge, the opponent's
+// The table's game: one machine for the live game, the look-closer nudge, the opponent's
 // turn, secrets, the end of a game, practice and the two modes. Chess facts come from src/chess and the
 // engines; words come from Ollie (coachStore); the board and the rail only read this store.
 import { create } from 'zustand';
@@ -183,7 +183,7 @@ let fxKey = 1;
 let giftState: GiftState = newGiftState();
 let nudgeTimer: ReturnType<typeof setTimeout> | null = null;
 let practiceTimer: ReturnType<typeof setTimeout> | null = null;
-/** what happened this game, for the one good moment at the end (8.6) */
+/** what happened this game, for the one good moment at the end */
 let moments = { secret: false, took: false, fixed: false, castled: false, fixedPiece: '' };
 let pendingSecretEvent: { by: 'player' | 'opponent'; fenBefore: string; move: string; played: SecretHit[] } | null = null;
 let retriedThisTurn = false;
@@ -751,7 +751,7 @@ export const useGame = create<GameState>()((set, get) => {
     void opponentTurn();
   };
 
-  /** checkingMove (8.1): at most 900 ms, then a nudge or the opponent */
+  /** checkingMove: at most 900 ms, then a nudge or the opponent */
   const checkMove = async (ply: Ply): Promise<void> => {
     const st = get();
     if (!st.record) return;
@@ -806,7 +806,7 @@ export const useGame = create<GameState>()((set, get) => {
       openNudge(n);
       return;
     }
-    // quiet praise: saved a piece, took a free piece, or a safe move after Try another square (7.1)
+    // quiet praise: saved a piece, took a free piece, or a safe move after Try another square
     const praise = retriedThisTurn || ply.captured !== undefined;
     if (ply.captured) moments.took = true;
     if (retriedThisTurn) {
@@ -1179,7 +1179,7 @@ export const useGame = create<GameState>()((set, get) => {
       clearNudgeTimer();
       if (practiceTimer) clearTimeout(practiceTimer);
       playSound('reset');
-      // ladder: 3 wins or 3 losses in a row offers the next or previous opponent (8.2)
+      // ladder: 3 wins or 3 losses in a row offers the next or previous opponent
       const ladder = profileOf(st.saved, st.mode).ladder;
       let offer: Level | null = null;
       const climbing = st.mode === 'kid' && st.nextOpponent === 'computer';

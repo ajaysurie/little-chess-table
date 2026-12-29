@@ -9,8 +9,8 @@
 //
 //   npx vite --port 5199 --strictPort &
 // Also: the artwork fallbacks (the owl photo and the medallion blocked: the card says "Ollie" and the
-// medallions turn to brass discs) and a reduced-motion pass. --extra adds the other iPad sizes of
-// DESIGN.md 2.2 (Safari 1180 x 746, iPad 10.2, iPad Pro 12.9).
+// medallions turn to brass discs) and a reduced-motion pass. --extra adds the other supported
+// iPad sizes (Safari 1180 x 746, iPad 10.2, iPad Pro 12.9).
 //
 //   npx tsx scripts/dev-shots-rail.ts [--url=http://localhost:5199] [--only=<device>] [--scene=<scene>] [--scenes-only] [--extra]
 import { chromium } from '@playwright/test';
@@ -42,7 +42,7 @@ const DEVICES: Device[] = [
   { name: 'ipad-portrait', width: 820, height: 1180, touch: true },
 ];
 
-/** --extra: the other sizes of DESIGN.md 2.2, scenes only */
+/** --extra: the other supported sizes, scenes only */
 const EXTRA_DEVICES: Device[] = [
   { name: 'safari-landscape', width: 1180, height: 746, touch: true },
   { name: 'ipad-10', width: 1080, height: 810, touch: true },

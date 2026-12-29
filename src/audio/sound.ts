@@ -1,4 +1,4 @@
-// The public sound API and the rules of DESIGN.md 5.4.
+// The public sound API and its rules.
 import { clockSeed, mulberry32, type Rng } from '../chess/rng';
 import {
   DEFAULT_VOLUME,
@@ -55,7 +55,7 @@ let held: { voices: Voice[]; askedAt: number }[] = [];
 onAudioStart(playHeld);
 
 /**
- * Play one sound of DESIGN.md 5.3. `opts.piece` sets the strike pitch of clack, thud, tok and rock.
+ * Play one sound. `opts.piece` sets the strike pitch of clack, thud, tok and rock.
  * Nothing plays before the first touch or while the microphone is open. Never throws.
  */
 export function playSound(name: SoundName, opts?: PlayOptions): void {

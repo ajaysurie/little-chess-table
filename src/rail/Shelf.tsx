@@ -1,4 +1,4 @@
-// The shelf (DESIGN.md 2.1, 3.5, 4.4, 8.3, 8.4): four round wooden buttons with line icons, Take back,
+// The shelf: four round wooden buttons with line icons, Take back,
 // Practice, Secrets (the medallion itself) and New game, with 13 px labels under them in landscape.
 // New game during a game needs two taps: the first changes its label to "Start over?" and rings it in
 // brass for 3 s. In practice the Practice label reads "Back to my game". The Secrets button glints once

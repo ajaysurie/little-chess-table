@@ -1,4 +1,4 @@
-// DOM adapter for the tap-and-drag machine (DESIGN.md 4.1, 4.2, 9.7 trap 8): pointer events on the
+// DOM adapter for the tap-and-drag machine: pointer events on the
 // board, setPointerCapture, one pointer at a time, pointercancel sends the piece home.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';

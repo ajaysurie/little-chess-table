@@ -1,5 +1,5 @@
-// Engine checks for practice positions (DESIGN.md 8.4), run on the main thread with the analyst's
-// `puzzle` profile (6.3). A position that passes is a real lesson: the danger matters, the best move
+// Engine checks for practice positions, run on the main thread with the analyst's
+// `puzzle` profile. A position that passes is a real lesson: the danger matters, the best move
 // answers it, and the game is still even.
 import type { EngineLine } from '../chess/types';
 import { flipTurn, tryLoad } from '../chess/rules';
@@ -8,7 +8,7 @@ import { isMateScore } from '../engine/uci';
 import { checkTake, helpMove, isSavingMove, legalMove, playMove } from './check';
 import type { PracticePosition } from './types';
 
-/** DESIGN.md 6.3 `puzzle`: 1 line, depth 10, movetime 400. */
+/** The `puzzle` search: 1 line, depth 10, movetime 400. */
 export const PUZZLE_PROFILE = { multipv: 1, depth: 10, movetime: 400 } as const;
 /** Letting the other side move first must cost at least this much. */
 export const MIN_TEMPO_CP = 150;
@@ -90,7 +90,7 @@ async function tempoCost(worker: PuzzleSearcher, fen: string, best: EngineLine):
   const swapped = flipTurn(fen);
   if (!swapped) return null;
   const theirs = await bestLine(worker, swapped);
-  // their score is from their side; the player's score is its negative (DESIGN.md 9.7 trap 11)
+  // their score is from their side; the player's score is its negative
   return theirs ? best.scoreCp + theirs.scoreCp : null;
 }
 

@@ -1,4 +1,4 @@
-// The exchange calculation (DESIGN.md 6.4). Built on legal moves only, so pins, a king that
+// The exchange calculation. Built on legal moves only, so pins, a king that
 // cannot take a guarded piece, and batteries need no special cases.
 import type { Chess, Move } from 'chess.js';
 import type { Color, PieceSymbol, Square, Threat, ThreatKind } from './types';

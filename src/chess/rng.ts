@@ -1,4 +1,4 @@
-// One seeded generator for every random choice (DESIGN.md 8.2): mulberry32.
+// One seeded generator for every random choice: mulberry32.
 export type Rng = () => number;
 
 export function mulberry32(seed: number): Rng {

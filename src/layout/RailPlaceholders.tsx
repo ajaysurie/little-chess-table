@@ -1,4 +1,4 @@
-// Empty, exactly placed regions for the rail builder (DESIGN.md 2.1, 2.2). Each one is positioned
+// Empty, exactly placed regions for the rail builder. Each one is positioned
 // from computeLayout; replace a placeholder with its component and keep the same rect.
 import { rectStyle } from './computeLayout';
 import type { Layout, Rect } from './computeLayout';

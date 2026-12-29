@@ -1,5 +1,5 @@
-// Secret moves (DESIGN.md 8.3): which secrets a move played or the player could play now, built on the
-// motif detectors, and the Kid Mode badge rules as a pure reducer over the saved records (9.4).
+// Secret moves: which secrets a move played or the player could play now, built on the
+// motif detectors, and the Kid Mode badge rules as a pure reducer over the saved records.
 // Grown-Up Mode shows no badges: it tags confirmed motifs in the move list instead.
 import type { Color, EngineLine, Motif, MotifKind, SecretKind } from '../chess/types';
 import { availableMotifs, playedMotifs } from '../chess/motifs';
@@ -64,7 +64,7 @@ function hitsFrom(motifs: readonly Motif[], order: readonly SecretKind[], by: Se
 
 /**
  * Secrets the move just played, one per secret, best first. Castling, en passant and promotion always
- * count; fork, pin and discovered check count only when `scores` confirm them (6.6, mover's point of view).
+ * count; fork, pin and discovered check count only when `scores` confirm them (mover's point of view).
  */
 export function playedSecrets(fenBefore: string, uci: string, by: SecretSide, scores?: PlayedScores): SecretHit[] {
   return hitsFrom(playedMotifs(fenBefore, uci, scores), PLAYED_ORDER, by);
@@ -96,7 +96,7 @@ export function availableSecrets(fen: string, lines: readonly EngineLine[] | und
 
 // ------------------------------------------------------------------------------------ badge rules
 
-/** Saved per secret (DESIGN.md 9.4): where it was first found, by whom, and how many badges it has had. */
+/** Saved per secret: where it was first found, by whom, and how many badges it has had. */
 export interface SecretRecord {
   fen: string;
   move: string;
@@ -155,7 +155,7 @@ export interface SecretShow {
   secret?: SecretKind;
   /** play the chime with it */
   chime: boolean;
-  /** the coach line that goes with it (Appendix B), if any */
+  /** the coach line that goes with it, if any */
   lineId?: SecretLineId;
   /** {secret}: the secret's name in words */
   slots: Record<string, string>;
@@ -183,7 +183,7 @@ function fullMoveNumber(fen: string): number {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-/** The badge a played secret earns before the glint rule, or null for nothing (8.3, Kid Mode). */
+/** The badge a played secret earns before the glint rule, or null for nothing (Kid Mode). */
 function playedBadge(hit: SecretHit, record: SecretRecord | undefined): { lineId: SecretLineId; chime: boolean } | null {
   const byPlayer = hit.by === 'player';
   const found = { lineId: 'secret.found' as const, chime: true };

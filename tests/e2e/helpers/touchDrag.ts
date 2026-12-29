@@ -1,4 +1,4 @@
-// Playwright's touchscreen can only tap (DESIGN.md 10.2). Drags and holds on the iPad projects dispatch
+// Playwright's touchscreen can only tap. Drags and holds on the iPad projects dispatch
 // pointerdown / pointermove / pointerup with pointerType 'touch' at real coordinates, so the app's pointer
 // code runs exactly as it does under a finger.
 import type { Page } from '@playwright/test';

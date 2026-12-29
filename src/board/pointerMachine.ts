@@ -1,4 +1,4 @@
-// Tap and drag as a small state machine (DESIGN.md 4.1, 4.2, 2.3). Pure: field-pixel samples in,
+// Tap and drag as a small state machine. Pure: field-pixel samples in,
 // actions out, so every rule can be tested without a browser. usePointerMoves adapts it to the DOM.
 import type { Color, Square } from '../chess/types';
 import { dropTarget, squareAt } from './geometry';

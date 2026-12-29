@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// fonts are bundled: nothing loads from the network (DESIGN.md 3.2)
+// fonts are bundled: nothing loads from the network
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource/andika/400.css';
 import '@fontsource/andika/700.css';
@@ -14,7 +14,7 @@ import { initMotionPrefs } from './board/motion';
 initMotionPrefs();
 boot();
 
-// touch rules (DESIGN.md 2.3): no context menu, no pinch zoom, no double-tap zoom
+// touch rules: no context menu, no pinch zoom, no double-tap zoom
 const block = (e: Event) => e.preventDefault();
 document.addEventListener('contextmenu', block);
 document.addEventListener('gesturestart', block);

@@ -1,4 +1,4 @@
-// A coach prompt's buttons (DESIGN.md 3.5, 8.1, 8.4, 4.4): one main button (sage, 76 tall, cream
+// A coach prompt's buttons: one main button (sage, 76 tall, cream
 // label) and an optional second one (maple, 64 tall, ink label). The look-closer nudge uses "Try
 // another square" and "Play it anyway"; practice ends with "Back to my game" and "Five more"; a
 // finished game shows "Play again" alone. In landscape they stack where the Ask button and the shelf
@@ -24,7 +24,7 @@ export interface PromptModel {
   celebrate?: boolean;
 }
 
-/** The look-closer nudge (8.1): "Try another square" (sage) and "Play it anyway" (maple). */
+/** The look-closer nudge: "Try another square" (sage) and "Play it anyway" (maple). */
 export function nudgePrompt(onRetry: () => void, onAnyway: () => void): PromptModel {
   return {
     main: { label: 'Try another square', testId: 'nudge-retry', onPress: onRetry },
@@ -32,7 +32,7 @@ export function nudgePrompt(onRetry: () => void, onAnyway: () => void): PromptMo
   };
 }
 
-/** The end of a practice set (8.4): "Back to my game" and "Five more". */
+/** The end of a practice set: "Back to my game" and "Five more". */
 export function practiceEndPrompt(onBack: () => void, onMore: () => void): PromptModel {
   return {
     main: { label: 'Back to my game', testId: 'practice-back', onPress: onBack },

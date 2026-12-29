@@ -1,31 +1,82 @@
 # Little Chess Table
 
-A calm wooden chess table for kids and grown-ups, built for an iPad or desktop browser.
+A calm wooden chess table for kids and grown-ups, with an owl named Ollie who explains the moves. Made for an iPad, and works on phones and desktop browsers too.
 
-## What is inside
+**Play it: [chess.ajaysurie.com](https://chess.ajaysurie.com)**. It's free, with no account and no ads.
 
-- **Local Stockfish 19 Lite (WebAssembly):** runs offline inside the browser in two Web Workers (opponent + analyst), with `chess.js` for rules.
-- **Five adaptive levels (White vs. Black):** Levels 1 to 3 use a custom beginner-friendly move chooser on top of Stockfish scores (including occasional open pieces on Levels 1–2); Levels 4 and 5 use Stockfish's Elo limit (1500 and 1900).
-- **Ollie the chess teacher:** tap **Ask Ollie** for three plain question tiles (*"What do I do now?"*, *"Why did Black go there?"*, *"Is my piece safe?"*) plus an **Ask Ollie anything** chat box. *"What do I do now?"* suggests real moves in one tap with arrows, a chess concept badge (*Develop*, *Center*, *Castle*, *Fork*, *Pin*, *Chase the queen*, *Defend*, etc.), and a clear explanation of why the move works. Voice is **off by default** with a speaker toggle right on Ollie's card. When `OPENAI_API_KEY` is configured on the host, `/api/coach` (`gpt-6-luna` for tiles, `gpt-6.1-terra` for free-form chat) and `/api/speak` (`gpt-4o-mini-tts`) power natural coaching and voice; without a server key, everything falls back cleanly to verified offline coaching.
-- **Look-closer nudge, Chess notebook & Best move replay:** gently points out hanging pieces with an arrow (*"Try another square"* or *"Play it anyway"*), collects **Chess stamps** when you play real chess concepts unprompted, celebrates six secret moves, offers 5-puzzle practice drills, and replays your best move at the end of a game.
-- **Play a friend, with or without Ollie:** pick **A friend** on the start card and two people take turns on one screen. Ollie is off unless you turn on *Ollie helps my side*, and then he helps only the side you picked. *Ollie coaches* in Settings switches him off against the computer too, and *Flip each turn* turns the board to face whoever moves next.
-- **Grown-Up mode:** tap the wooden knob in the top-right corner to set an optional player name (or pass `?name=...` in the URL), change opponent strength, or switch to Grown-Up mode with an eval bar, opening notes, and move notation.
+## What it does
 
-## Local development
+- **Play the computer.** Six levels, from one that leaves pieces open on purpose to full-strength Stockfish.
+- **Play a friend on the same screen.** Take turns on one device. The board can flip to face whoever moves next.
+- **Ask Ollie.** Tap for *What do I do now?*, *Why did they go there?* or *Is my piece safe?*, or ask your own question by typing or talking. Ollie draws arrows on the board, names the idea (develop, castle, fork, pin) and can play the next few moves out for you.
+- **A nudge before a mistake.** If a move leaves a piece hanging, Ollie shows why and lets you try again or play it anyway.
+- **Things to learn and find.** Six guided openings, short practice puzzles, chess stamps, and six secret moves.
+- **Kid and Grown-up modes.** Grown-up mode adds an evaluation bar, opening notes and move notation.
+- **Turn Ollie off** whenever you just want to play.
+
+## What it doesn't do
+
+- No online play. Both players share one screen.
+- No accounts and no syncing. Games and progress stay in one browser, and clearing its data erases them.
+- No clocks, ratings or full game analysis. It's for learning, not tournament prep.
+- English only.
+- Ollie can be wrong. The chess facts come from Stockfish and the app's own checks, but AI wording can still miss.
+
+## Where your data goes
+
+There are no analytics in this code. The chess engine runs in your browser. These parts use the network:
+
+- **Ollie's AI answers (on by default).** Your question, recent questions and answers, and facts about the position go through the site's server to OpenAI. The player's name isn't added. Set the AI to *Off (offline only)* in Settings to use only the built-in answers.
+- **Ollie's voice (off by default).** The line being spoken goes to OpenAI, including the player's name if you set one and the line uses it.
+- **Talking to Ollie.** This uses your browser's speech recognition, which may send audio to the browser's maker.
+- **Your own AI key (optional).** If you add one in Settings, it's stored unencrypted in that browser and used to call that provider directly.
+
+## Run it yourself
+
+You need Node 22.12 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Build & tests
+That gives you the whole game with Ollie's built-in answers. No API key is needed.
+
+For AI answers and the natural voice, deploy to a host that runs the functions in `api/` (it's set up for Vercel) and set these on the server:
+
+| Variable | Needed? | Default |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Yes, for AI answers and voice | none |
+| `OPENAI_COACH_MODEL` | No | `gpt-6-luna` |
+| `OPENAI_CHAT_MODEL` | No | `gpt-6.1-terra` |
+| `OPENAI_TTS_MODEL` | No | `gpt-4o-mini-tts` |
+| `OPENAI_TTS_VOICE` | No | `sage` |
+
+These endpoints are open to anyone who can reach your site, and you pay for the calls. The built-in limits are per visitor and approximate, so set a spending limit on the key.
+
+## Tests
 
 ```bash
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium webkit   # first time only
+npm run test:e2e                         # runs against the build
 ```
+
+## How it's built
+
+React, TypeScript and Vite. Stockfish 19 Lite runs as WebAssembly in web workers, and chess.js handles the rules.
+
+| Folder | What's there |
+| --- | --- |
+| `src/chess` | Position facts, tactics and openings |
+| `src/engine` | Stockfish and the six opponents |
+| `src/coach` | Ollie: answers, hints, voice and AI providers |
+| `src/game` | Game state and saving |
+| `src/board`, `src/rail` | The board and everything beside it |
+| `api` | Server functions for AI answers and voice |
 
 ## License
 
-GPL-3.0-only (matching Stockfish).
+[GPL-3.0-only](LICENSE). It includes [Stockfish](https://github.com/official-stockfish/Stockfish) (GPL-3.0, through the [stockfish](https://www.npmjs.com/package/stockfish) package), [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), the Fraunces and Andika fonts (OFL-1.1), and opening names from [lichess chess-openings](https://github.com/lichess-org/chess-openings) (CC0-1.0).

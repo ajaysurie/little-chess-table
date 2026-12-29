@@ -1,4 +1,4 @@
-// Custom address (DESIGN.md 7.8): any OpenAI-compatible server, such as a local model, a model router, or a
+// Custom address: any OpenAI-compatible server, such as a local model, a model router, or a
 // family proxy that keeps the real key off the iPad. It uses the Chat Completions shape, the one nearly every
 // compatible server speaks: POST <base>/chat/completions with
 // response_format {type: 'json_schema', json_schema: {name, strict, schema}}.

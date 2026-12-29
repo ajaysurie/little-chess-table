@@ -1,4 +1,4 @@
-// Live layout (DESIGN.md 2.2, 9.7 traps 5 and 6): 100dvh height, safe-area insets, recomputed on
+// Live layout: 100dvh height, safe-area insets, recomputed on
 // resize, orientationchange and visual viewport changes.
 import { useEffect, useState } from 'react';
 import { computeLayout } from './computeLayout';

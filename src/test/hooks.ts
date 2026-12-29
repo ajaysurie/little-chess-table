@@ -1,4 +1,4 @@
-// window.__sct, only with ?test=1 (DESIGN.md 9.5).
+// window.__sct, only with ?test=1.
 import { audioState } from '../audio/context';
 import { useCoach } from '../coach/coachStore';
 import type { Speaker } from '../coach/voice/speak';

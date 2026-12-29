@@ -1,5 +1,5 @@
 // Board geometry: squares to pixels and back, drop targets, and the shapes of coach marks
-// (DESIGN.md 3.6, 4.2). All positions are field pixels: (0, 0) is the top-left of the 8 x 8 area.
+//. All positions are field pixels: (0, 0) is the top-left of the 8 x 8 area.
 import type { Color, Square } from '../chess/types';
 import type { Point } from './types';
 
@@ -56,7 +56,7 @@ export function squareAt(p: Point, S: number, orientation: Color): Square | null
 }
 
 /**
- * Where a dragged piece lands (DESIGN.md 4.2): the square under the finger when it is legal, else the
+ * Where a dragged piece lands: the square under the finger when it is legal, else the
  * nearest legal square whose centre is within `reach` x S of the finger. A finger still over the
  * piece's own square never targets a neighbour: that release means "put it back".
  */
@@ -112,7 +112,7 @@ export interface ArrowShape {
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /**
- * Coach arrow geometry (DESIGN.md 3.6): shaft 0.15 S, head 0.40 S wide and 0.38 S long, starting 0.30 S
+ * Coach arrow geometry: shaft 0.15 S, head 0.40 S wide and 0.38 S long, starting 0.30 S
  * from the first centre (the rounded end of the shaft) and ending 0.12 S before the second. A knight jump is an L: the long leg
  * first, with a 0.12 S corner radius.
  */

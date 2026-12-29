@@ -1,4 +1,4 @@
-// The board (DESIGN.md 3.3 to 3.7, 4): walnut frame, inlaid field, 64 veneer squares, coordinates,
+// The board: walnut frame, inlaid field, 64 veneer squares, coordinates,
 // pieces with their board shadows, coach marks, promotion picker, demos and the quiet effects.
 // Presentational: the position, the legal moves and every decision come in through props.
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -46,7 +46,7 @@ export interface BoardProps {
   lastMove?: { from: Square; to: Square } | null;
   /** the king in check gets the terracotta glow */
   check?: Square | null;
-  /** coach marks (3.6); limits are applied here */
+  /** coach marks; limits are applied here */
   marks?: readonly Mark[];
   /** coordinates on the frame (on by default) */
   coordinates?: boolean;
@@ -105,7 +105,7 @@ const Squares = memo(function Squares({ S, orientation }: { S: number; orientati
               width: S,
               height: S,
               backgroundColor: veneerTint(sq, light),
-              // each square shows its own patch of grain (3.3)
+              // each square shows its own patch of grain
               backgroundPosition: `${-((f * 137 + r * 71) % 400)}px ${-((f * 53 + r * 199) % 400)}px`,
             }}
           />
@@ -117,7 +117,7 @@ const Squares = memo(function Squares({ S, orientation }: { S: number; orientati
 });
 
 const Coordinates = memo(function Coordinates({ S, frame, orientation }: { S: number; frame: number; orientation: Color }) {
-  // Fraunces 600, 12 (3.2); smaller only on the narrow phone frame
+  // Fraunces 600, 12; smaller only on the narrow phone frame
   const size = Math.min(12, Math.max(8, Math.round(frame * 0.6)));
   const files = orientation === 'w' ? FILE_LETTERS : [...FILE_LETTERS].reverse().join('');
   return (

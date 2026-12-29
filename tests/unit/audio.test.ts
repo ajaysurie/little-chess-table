@@ -20,7 +20,7 @@ import {
 
 type Sound = typeof import('../../src/audio/sound');
 
-/** DESIGN.md 5.3, in its order. */
+/** Every sound, in order. */
 const ALL_SOUNDS: SoundName[] = [
   'pickup',
   'clack',
@@ -169,7 +169,7 @@ function near(actual: number, expected: number, share: number): void {
   expect(Math.abs(actual / expected - 1)).toBeLessThanOrEqual(share + 1e-9);
 }
 
-describe('starting sound on the first touch (DESIGN.md 5.1, 5.4, 9.7 trap 1)', () => {
+describe('starting sound on the first touch', () => {
   it('makes no AudioContext before the first touch, and plays and logs nothing', async () => {
     const sound = await load();
     const log: string[] = [];
@@ -288,7 +288,7 @@ describe('starting sound on the first touch (DESIGN.md 5.1, 5.4, 9.7 trap 1)', (
   });
 });
 
-describe('the audio graph (DESIGN.md 5.1)', () => {
+describe('the audio graph', () => {
   it('wires sfx 0.8 -> master 0.9 -> compressor -> destination with the spec compressor', async () => {
     const sound = await load();
     const ctx = await touched(sound);
@@ -360,7 +360,7 @@ describe('the audio graph (DESIGN.md 5.1)', () => {
   });
 });
 
-describe('envelopes and node lifetimes (DESIGN.md 5.1)', () => {
+describe('envelopes and node lifetimes', () => {
   it('starts every envelope at 0.0001, ramps it exponentially to its peak and back to 0.0001', async () => {
     const sound = await load();
     const ctx = await touched(sound);
@@ -418,7 +418,7 @@ describe('envelopes and node lifetimes (DESIGN.md 5.1)', () => {
   });
 });
 
-describe('strikes (DESIGN.md 5.2, 5.3)', () => {
+describe('strikes', () => {
   it('strikes a clack at the piece pitch (pawn 392 Hz, king 262 Hz), shifted at most 3% in pitch and 8% in gain', async () => {
     const sound = await load();
     const ctx = await touched(sound);
@@ -598,7 +598,7 @@ describe('strikes (DESIGN.md 5.2, 5.3)', () => {
   });
 });
 
-describe('the strike limit (DESIGN.md 5.4)', () => {
+describe('the strike limit', () => {
   it('drops a fifth strike that would start within 100 ms of four others', async () => {
     const sound = await load();
     const log: string[] = [];
@@ -637,7 +637,7 @@ describe('the strike limit (DESIGN.md 5.4)', () => {
   });
 });
 
-describe('marimba notes (DESIGN.md 5.2, 5.3)', () => {
+describe('marimba notes', () => {
   /** [start, frequency, peak, decay of the fundamental] */
   const NOTE_PLANS: { name: SoundName; notes: [number, number, number, number?][] }[] = [
     { name: 'nod', notes: [[0, 392, 0.08]] },
@@ -720,7 +720,7 @@ describe('marimba notes (DESIGN.md 5.2, 5.3)', () => {
   });
 });
 
-describe('volume, ducking, mute and the microphone (DESIGN.md 5.4)', () => {
+describe('volume, ducking, mute and the microphone', () => {
   it('drops the sfx gain smoothly to 35% while the coach speaks', async () => {
     const sound = await load();
     const ctx = await touched(sound);
@@ -789,7 +789,7 @@ describe('volume, ducking, mute and the microphone (DESIGN.md 5.4)', () => {
   });
 });
 
-describe('the test-mode audio log (DESIGN.md 9.5, E23)', () => {
+describe('the test-mode audio log', () => {
   it('records every played sound name in order, nothing before the first touch, and stops when cleared', async () => {
     const sound = await load();
     const log: string[] = [];

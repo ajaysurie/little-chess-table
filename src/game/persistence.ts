@@ -1,4 +1,4 @@
-// Saved data (DESIGN.md 9.4): one JSON value in localStorage under `sct.v1`, written at most once a second
+// Saved data: one JSON value in localStorage under `sct.v1`, written at most once a second
 // and when the page is hidden. An unknown version starts clean and keeps the old value under `sct.backup`.
 import type { SecretKind, StampKind } from '../chess/types';
 
@@ -36,7 +36,7 @@ export interface SavedGame {
   gift?: { lastGiftPly: number | null; movesSinceGift: number };
   /** moves the coach nudged on, so the end-of-game moment can say "you looked again" */
   fixedAfterNudge?: string[];
-  /** a secret badge was earned by the player in this game (the end-of-game moment, DESIGN.md 8.6) */
+  /** a secret badge was earned by the player in this game (the end-of-game moment) */
   secretFound?: boolean;
   /** adaptive tracking: how many player moves used a hint vs total player moves in this game */
   hintsUsed?: number;
