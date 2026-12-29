@@ -24,8 +24,9 @@ A calm wooden chess table for kids and grown-ups, with an owl named Ollie who ex
 
 ## Where your data goes
 
-There are no analytics in this code. The chess engine runs in your browser. These parts use the network:
+The chess engine runs in your browser. These parts use the network:
 
+- **Visit counts (chess.ajaysurie.com only).** The hosted site uses Vercel Web Analytics to count visits. It doesn't receive names, moves or questions. Copies you run yourself have it off unless you set `VITE_WEB_ANALYTICS=1` when building.
 - **Ollie's AI answers (on by default).** Your question, recent questions and answers, and facts about the position go through the site's server to OpenAI. The player's name isn't added. Set the AI to *Off (offline only)* in Settings to use only the built-in answers.
 - **Ollie's voice (off by default).** The line being spoken goes to OpenAI, including the player's name if you set one and the line uses it.
 - **Talking to Ollie.** This uses your browser's speech recognition, which may send audio to the browser's maker.
@@ -51,6 +52,7 @@ For AI answers and the natural voice, deploy to a host that runs the functions i
 | `OPENAI_CHAT_MODEL` | No | `gpt-6.1-terra` |
 | `OPENAI_TTS_MODEL` | No | `gpt-4o-mini-tts` |
 | `OPENAI_TTS_VOICE` | No | `sage` |
+| `VITE_WEB_ANALYTICS` | No, `1` turns on Vercel visit counts at build time | off |
 
 These endpoints are open to anyone who can reach your site, and you pay for the calls. The built-in limits are per visitor and approximate, so set a spending limit on the key.
 

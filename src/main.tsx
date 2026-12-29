@@ -8,11 +8,13 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/board.css';
 import { App } from './App';
+import { startAnalytics } from './app/analytics';
 import { boot } from './app/boot';
 import { initMotionPrefs } from './board/motion';
 
 initMotionPrefs();
 boot();
+startAnalytics();
 
 // touch rules: no context menu, no pinch zoom, no double-tap zoom
 const block = (e: Event) => e.preventDefault();
