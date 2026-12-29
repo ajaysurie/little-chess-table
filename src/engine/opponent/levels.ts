@@ -1,4 +1,4 @@
-// The five opponents (DESIGN.md 8.2): names, tokens, how each one chooses its move, and its pace.
+// The six opponents: names, tokens, how each one chooses its move, and its pace.
 import type { Rng } from '../../chess/rng';
 
 export type Level = 1 | 2 | 3 | 4 | 5 | 6;
@@ -43,7 +43,7 @@ export interface LevelSpec {
   pace: { min: number; max: number };
 }
 
-/** The `choose` search (DESIGN.md 6.3): MultiPV = min(legal moves, 40), `go depth D movetime 900`. */
+/** The `choose` search: MultiPV = min(legal moves, 40), `go depth D movetime 900`. */
 export const CHOOSE_MAX_LINES = 40;
 export const CHOOSE_MOVETIME_MS = 900;
 /** The `limited` search: 1 line, `go movetime 800`. The depth only has to be out of reach. */
@@ -134,7 +134,7 @@ export function levelSpec(level: number): LevelSpec {
   return LEVELS[toLevel(level)];
 }
 
-/** Keep it close (DESIGN.md 8.2) applies to levels 1 and 2 only. Points are material (pawn 1 ... queen 9). */
+/** Keep it close applies to levels 1 and 2 only. Points are material (pawn 1 ... queen 9). */
 export const KEEP_CLOSE_BEHIND = 5;
 export const KEEP_CLOSE_AHEAD = 9;
 

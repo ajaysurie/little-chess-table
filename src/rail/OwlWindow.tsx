@@ -1,4 +1,4 @@
-// Ollie on his card (DESIGN.md 3.8). A window of the owl photo, 640 source pixels tall from y 212 and
+// Ollie on his card. A window of the owl photo, 640 source pixels tall from y 212 and
 // centred on x 516, feathered into the card with an elliptical mask so no rectangle edge shows: the
 // card's cream is the photo's own studio backdrop, so the owl stands on the card. He moves a little as
 // one image: he breathes, tilts while listening, dips at the start of each spoken sentence and nods

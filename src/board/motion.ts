@@ -1,4 +1,4 @@
-// Motion preferences read once at start: test fast mode (DESIGN.md 9.5: `?test=1&fast=1` makes springs
+// Motion preferences read once at start: test fast mode (`?test=1&fast=1` makes springs
 // finish in one frame) and the system's reduced-motion setting (3.7: glides become 120 ms fades).
 
 export const motionPrefs = {

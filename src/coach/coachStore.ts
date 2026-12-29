@@ -1,4 +1,4 @@
-// Ollie, the coach (DESIGN.md 7, 9.3): one card for all his words, the marks he draws, the question tiles
+// Ollie, the coach: one card for all his words, the marks he draws, the question tiles
 // and his voice. The coach machine:
 //
 //   idle -> tilesOpen (tap Ask Ollie) -> thinking (a tile, typed or heard text) -> speaking -> resting
@@ -7,7 +7,7 @@
 //
 // The nudge, the secret badge, the game's start and end and the demos enter at `speaking` with their fixed
 // lines (say()). The tiles stay up under an answer, so the next step of the hint ladder is one tap away.
-// Every chess statement comes from buildPositionFacts and the plans (7.5, 7.6); nothing here judges a move.
+// Every chess statement comes from buildPositionFacts and the plans; nothing here judges a move.
 import { create } from 'zustand';
 import { playSound, setDucked } from '../audio/sound';
 import { buildPositionFacts } from '../chess/facts';
@@ -87,7 +87,7 @@ export interface CoachState {
   sentenceKey: number;
   /** changes for the quiet praise: the owl nods */
   nodKey: number;
-  /** coach marks on the board (3.6) */
+  /** coach marks on the board */
   marks: Mark[];
   followUp: FollowUpView | null;
   /** true when the current answer has a 1-3 move animated board preview ("Watch") */
@@ -168,7 +168,7 @@ export function initCoach(opts: { host: CoachHost; voice: SpeakerMode; voiceURI?
     voiceURI: opts.voiceURI,
     rate: opts.rate,
     remoteTts: opts.remoteTts,
-    // sounds drop to 35% while Ollie speaks (5.4)
+    // sounds drop to 35% while Ollie speaks
     onSpeakingChange: (speaking) => setDucked(speaking),
   });
   speechUnlocked = opts.voice !== 'real';
@@ -402,7 +402,7 @@ function buildLlmRequest(
   };
 }
 
-/** Marks at once, then the line (7.5). A plan with no line keeps the question already on the card. */
+/** Marks at once, then the line. A plan with no line keeps the question already on the card. */
 async function present(
   plan: CoachPlan,
   snap: CoachSnapshot,
@@ -468,7 +468,7 @@ async function answer(parsed: ParsedIntent, opts: { pressCount?: number; secret?
   clearTimers();
   speaker.stop();
   ++speechSerial;
-  // the matched question in Ollie's own words while the answer is prepared (7.3); never the raw words
+  // the matched question in Ollie's own words while the answer is prepared; never the raw words
   if (opts.question) useCoach.setState({ phase: 'thinking', line: opts.question, lineKey: useCoach.getState().lineKey + 1, activeSentence: null });
   else useCoach.setState({ phase: 'thinking' });
 

@@ -1,4 +1,4 @@
-// The Ask Ollie button (DESIGN.md 3.5, 7.2): the only way to ask. Walnut with a brass ring, the
+// The Ask Ollie button: the only way to ask. Walnut with a brass ring, the
 // microphone and "Ask Ollie" in cream. A tap opens the question tiles; a hold of 300 ms or more
 // listens while held (up to 8 s) when the microphone is ready, and is a plain tap when it is not.
 // While Ollie speaks, a press stops him. States: idle, listening (the ring breathes 3 to 7 px every

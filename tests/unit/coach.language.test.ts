@@ -33,7 +33,7 @@ const GROWNUP_SLOTS: Record<string, string> = {
 describe('U16: every Kid line passes language.ts with the longest names', () => {
   const ids = lineIds('kid');
 
-  it('covers Appendix B, the 8.3 demo lines and the level-5 lines', () => {
+  it('covers the core lines, the demo lines and the level-5 lines', () => {
     for (const id of ['game.greet', 'safe.free', 'why.gift', 'hint.best.3.other', 'nudge.moved', 'ladder.down']) {
       expect(ids).toContain(id);
     }
@@ -78,7 +78,7 @@ describe('U16: every Kid line passes language.ts with the longest names', () => 
   });
 });
 
-describe('checkLine (DESIGN.md 7.7)', () => {
+describe('checkLine', () => {
   it('accepts a plain Kid line', () => {
     expect(checkLine('Your knight is in danger. The queen can take it for free.', 'kid')).toEqual({ ok: true, problems: [] });
   });

@@ -1,4 +1,4 @@
-// The opponent's move (DESIGN.md 8.2 and 6.3): the move chooser over the `choose` search at levels 1
+// The opponent's move: the move chooser over the `choose` search at levels 1
 // to 3, the strength-limited engine at levels 4 and 5, the rules-only fallback when the engine is
 // down, and scripted moves for tests. Every path ends in a legal move.
 import type { Rng } from '../../chess/rng';

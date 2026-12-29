@@ -1,4 +1,4 @@
-// The pieces and their board shadows (DESIGN.md 3.4). React keeps one element per tracked piece
+// The pieces and their board shadows. React keeps one element per tracked piece
 // (stable ids from pieceTracker); PieceMotion moves them. A captured piece stays in the same keyed
 // list until its fade ends, so its element is never remounted mid-animation.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';

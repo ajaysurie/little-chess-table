@@ -84,7 +84,7 @@ describe('support', () => {
   });
 });
 
-describe('error mapping (DESIGN.md 7.3)', () => {
+describe('error mapping', () => {
   it.each([
     ['no-speech', 'unheard'],
     ['aborted', 'unheard'],

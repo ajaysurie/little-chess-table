@@ -1,4 +1,4 @@
-/* The board (DESIGN.md 3.3 to 3.7). A heavy walnut board resting on a pale oak table.
+/* The board. A heavy walnut board resting on a pale oak table.
    Layer order inside the field, bottom to top: squares, last-move tint, check glow, selection ring,
    marks under pieces, piece shadows, pieces, marks over pieces, ghost pieces, the moving piece,
    the piece in hand, the promotion picker. Only transform and opacity animate. */

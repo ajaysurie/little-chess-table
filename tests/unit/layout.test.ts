@@ -19,7 +19,7 @@ function viewport(l: Layout): Rect {
   return { x: 0, y: 0, width: l.viewport.width, height: l.viewport.height };
 }
 
-describe('U21: layout math (DESIGN.md 2.2)', () => {
+describe('U21: layout math', () => {
   const landscape: [number, number, number, number, number][] = [
     // vw, vh, S, B, rail width
     [1180, 820, 91, 772, 268],

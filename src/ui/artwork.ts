@@ -1,4 +1,4 @@
-// The artwork files (DESIGN.md 3.8): WebP first, the PNG if the WebP fails, and a drawn fallback when
+// The artwork files: WebP first, the PNG if the WebP fails, and a drawn fallback when
 // both fail (the word "Ollie" for the owl, a brass disc for the medallion). Each set of files is loaded
 // once for the whole app and shared by every component that shows it.
 import { useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ export const MEDALLION_SOURCES: readonly string[] = ['/assets/discovery-medallio
 /** a small copy of the table texture, multiplied into wooden controls for real grain */
 export const GRAIN_URL = '/assets/table-wood-512.webp';
 
-/** Owl photo geometry (3.8): the owl spans x 343 to 689, y 263 to 809; the window is 640 tall from y 212, centred on x 516. */
+/** Owl photo geometry: the owl spans x 343 to 689, y 263 to 809; the window is 640 tall from y 212, centred on x 516. */
 export const OWL_PHOTO = {
   size: 1024,
   windowTop: 212,
@@ -22,7 +22,7 @@ export const OWL_PHOTO = {
   face: { x: 387, y: 300, size: 250 },
 } as const;
 
-/** Medallion geometry (3.8): seen through a circle of radius 224 around (512, 513). */
+/** Medallion geometry: seen through a circle of radius 224 around (512, 513). */
 export const MEDALLION_CROP = { offsetX: 288, offsetY: 289, window: 448 } as const;
 
 export interface ArtworkStatus {
@@ -78,7 +78,7 @@ export function useArtwork(sources: readonly string[]): ArtworkStatus {
   return status;
 }
 
-/** Background style that shows the medallion's round face at diameter `d` (3.8). */
+/** Background style that shows the medallion's round face at diameter `d`. */
 export function medallionBackground(src: string, d: number): { backgroundImage: string; backgroundSize: string; backgroundPosition: string } {
   const k = d / MEDALLION_CROP.window;
   return {
@@ -88,7 +88,7 @@ export function medallionBackground(src: string, d: number): { backgroundImage: 
   };
 }
 
-/** Background style that shows the owl's face (the level 5 token) at diameter `d` (3.8). */
+/** Background style that shows the owl's face (the level 5 token) at diameter `d`. */
 export function owlFaceBackground(src: string, d: number): { backgroundImage: string; backgroundSize: string; backgroundPosition: string } {
   const k = d / OWL_PHOTO.face.size;
   return {

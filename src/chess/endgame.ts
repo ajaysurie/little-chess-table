@@ -1,4 +1,4 @@
-// Endgame ideas for Grown-Up Mode (DESIGN.md 8.6). Each idea carries the squares for its marks and a
+// Endgame ideas for Grown-Up Mode. Each idea carries the squares for its marks and a
 // line key. An idea that implies a move is offered only when that move is in the engine's top 3 lines
 // within 80 cp, so those ideas need the lines for this position with the player to move.
 import { Chess } from 'chess.js';
@@ -27,7 +27,7 @@ export type EndgameLineId =
   | 'endgame.rook-behind'
   | 'endgame.insufficient';
 
-/** The lines of section 8.6, written out. Slots: {file} (a letter), {side} (White or Black). */
+/** The endgame lines, written out. Slots: {file} (a letter), {side} (White or Black). */
 export const ENDGAME_LINES: Readonly<Record<EndgameLineId, string>> = {
   'endgame.box': 'Shrink the box, bring your king up, then mate on the edge.',
   'endgame.passed': 'Passed pawn on the {file}-file. Push it with support.',

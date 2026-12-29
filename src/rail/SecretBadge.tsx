@@ -1,4 +1,4 @@
-// Secret moves (DESIGN.md 3.5, 3.7, 8.3). The badge rises in the quiet zone (in portrait, over the
+// Secret moves. The badge rises in the quiet zone (in portrait, over the
 // middle of the top strip) with a gentle brass glint around its medallion. It stays 6 s or until the
 // next move, then the words fade and the medallion floats down into the Secrets button, which glints
 // once. Tap the badge for the demo. The face-down medallion has no name and no words; a tap starts
@@ -110,7 +110,7 @@ export function SecretBadge({ rect, title, kicker = 'Secret move', tuck, holdMs 
   );
 }
 
-/** A tactic is there to be found (8.3): a medallion lying face down. No name, no words. */
+/** A tactic is there to be found: a medallion lying face down. No name, no words. */
 export function FaceDownMedallion({ onTap, size = 72 }: { onTap(): void; size?: number }) {
   const style: CSSProperties = { width: size + 16, height: size + 16 };
   return (

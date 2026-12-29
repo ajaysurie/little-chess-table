@@ -1,4 +1,4 @@
-// Answer checks for Protect Your Pieces (DESIGN.md 8.4). Every check tests the rule on the position,
+// Answer checks for Protect Your Pieces. Every check tests the rule on the position,
 // never one stored answer, so any right move counts. The player is always the side to move in the FEN.
 import type { Chess, Move } from 'chess.js';
 import { captureGain, capturesOnto, inDanger, threatsIn } from '../chess/exchange';
@@ -281,7 +281,7 @@ export function refutation(position: PracticePosition, uci: string): Refutation 
 
 // ---------------------------------------------------------------- lines
 
-/** The fixed lines that present a position (Appendix B), with their slots. */
+/** The fixed lines that present a position, with their slots. */
 export function practiceLines(position: PracticePosition): PracticeLine[] {
   const lines: PracticeLine[] = [];
   if (position.fromOwnGame) lines.push({ lineId: 'practice.own', slots: {} });

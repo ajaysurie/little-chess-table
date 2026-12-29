@@ -36,7 +36,7 @@ function landscapeShelf(vw: number, vh: number) {
   return { L, shelf: shelfSlots(L.regions.shelf, L.board.x + L.board.width + 12, vw - 16) };
 }
 
-describe('shelf spacing (DESIGN.md 2.3)', () => {
+describe('shelf spacing', () => {
   it('keeps four 62px buttons inside a wide rail, at least 12 apart', () => {
     const { L, shelf } = landscapeShelf(1440, 900);
     expect(L.rail.width).toBe(340);
@@ -72,7 +72,7 @@ describe('shelf spacing (DESIGN.md 2.3)', () => {
   });
 });
 
-describe("Ollie's card (DESIGN.md 2.2, 3.7)", () => {
+describe("Ollie's card", () => {
   it('is only the owl at rest', () => {
     expect(cardSize({ restOwl: 196, owlShrunk: 140, body: 0, maxHeight: 300, hardMax: 500 })).toEqual({ owl: 196, height: 196 });
   });
@@ -94,7 +94,7 @@ describe("Ollie's card (DESIGN.md 2.2, 3.7)", () => {
   });
 });
 
-describe('question tiles (DESIGN.md 7.2)', () => {
+describe('question tiles', () => {
   const ctx = { opponentShortName: 'Black', opponentHasMoved: true };
 
   it('asks the three Kid questions, naming White or Black', () => {
@@ -153,7 +153,7 @@ describe('opponent tokens', () => {
   });
 });
 
-describe('captured piles (DESIGN.md 2.1)', () => {
+describe('captured piles', () => {
   it('shows a pile pawns first, then knights, bishops, rooks and queens', () => {
     expect(capturedPile(['bq', 'bp', 'bn', 'bp', 'br', 'bb']).map((i) => i.code)).toEqual(['bp', 'bp', 'bn', 'bb', 'br', 'bq']);
   });
@@ -172,7 +172,7 @@ describe('captured piles (DESIGN.md 2.1)', () => {
   });
 });
 
-describe('move list and opening (DESIGN.md 8.6)', () => {
+describe('move list and opening', () => {
   it('pairs moves by number', () => {
     const pairs = movePairs(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'].map((san) => ({ san })));
     expect(pairs.map((p) => [p.number, p.white?.san, p.black?.san])).toEqual([
@@ -200,7 +200,7 @@ describe('move list and opening (DESIGN.md 8.6)', () => {
   });
 });
 
-describe('whisper bar (DESIGN.md 8.6)', () => {
+describe('whisper bar', () => {
   it('shows the score in pawns to one decimal', () => {
     expect(scoreText(32)).toBe('+0.3');
     expect(scoreText(-150)).toBe('−1.5');
@@ -216,7 +216,7 @@ describe('whisper bar (DESIGN.md 8.6)', () => {
   });
 });
 
-describe('Ask Ollie: tap or hold (DESIGN.md 7.2)', () => {
+describe('Ask Ollie: tap or hold', () => {
   /** run events through the machine and collect what it asked for */
   function run(events: TapHoldEvent[], micReady: boolean): TapHoldOutput[] {
     let phase: TapHoldPhase = { kind: 'idle' };
@@ -275,7 +275,7 @@ describe('read-along sentences', () => {
   });
 });
 
-describe('the portrait card body (DESIGN.md 2.2)', () => {
+describe('the portrait card body', () => {
   it('keeps the line and the content when both fit (820 x 1180)', () => {
     expect(portraitBodyPlan(60, 0, 38, 118, 32)).toEqual({ hideLine: false, useCapturedRow: false, showField: false });
   });

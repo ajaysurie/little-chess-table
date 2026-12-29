@@ -1,4 +1,4 @@
-// The Protect Your Pieces recipe and its rule checks (DESIGN.md 8.4). Pure and seeded: one seed always
+// The Protect Your Pieces recipe and its rule checks. Pure and seeded: one seed always
 // gives one position, so the worker, the build script and the tests agree.
 import type { Chess, Move } from 'chess.js';
 import { threatsIn } from '../chess/exchange';
@@ -91,7 +91,7 @@ export function ruleCheck(position: PracticePosition): boolean {
 }
 
 /**
- * A position from his own game (DESIGN.md 8.4 "His own games"), or null when the nudge cannot make a
+ * A position from his own game, or null when the nudge cannot make a
  * fair one. When the moved piece was the one in danger: Find the safe square for that piece, before
  * the move. Otherwise, or when that does not work: Save, on the position after the move with his turn
  * given back. Own-game positions keep his colours and skip the tier rules.
@@ -373,7 +373,7 @@ function distance(a: Square, b: Square): number {
 const isLinePiece = (p: PieceSymbol): boolean => p === 'b' || p === 'r' || p === 'q';
 
 /**
- * The tier rules (DESIGN.md 8.4). 1: every attacker is a pawn or stands next to the piece. 2: every
+ * The tier rules. 1: every attacker is a pawn or stands next to the piece. 2: every
  * attacker is a knight. 3: every attacker is a bishop, rook or queen at least 3 squares away. Tiers 1-3
  * are about seeing the attacker, so the piece is free there. 4: the piece is guarded, yet lost: guarded
  * once and attacked twice, or attacked by a cheaper piece. 5: any danger (the decoy rule makes it hard).

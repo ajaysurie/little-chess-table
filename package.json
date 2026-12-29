@@ -5,6 +5,11 @@
   "description": "Little Chess Table: a calm wooden chess table for kids and grown-ups.",
   "type": "module",
   "license": "GPL-3.0-only",
+  "homepage": "https://chess.ajaysurie.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ajaysurie/little-chess-table.git"
+  },
   "engines": {
     "node": ">=22.12"
   },
@@ -25,6 +30,7 @@
   "dependencies": {
     "@fontsource-variable/fraunces": "5.3.1",
     "@fontsource/andika": "5.3.1",
+    "@vercel/analytics": "2.0.1",
     "chess.js": "1.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

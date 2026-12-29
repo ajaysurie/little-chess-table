@@ -1,4 +1,4 @@
-// The app's two engine workers (DESIGN.md 6.2): created once, in this module, on the first
+// The app's two engine workers: created once, in this module, on the first
 // getEngines() call (the app makes it after the first paint). Never in a React effect: strict mode
 // would start them twice (9.7 trap 12).
 import { createAnalyst } from './analyst';

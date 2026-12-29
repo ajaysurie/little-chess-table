@@ -1,4 +1,4 @@
-// The question tiles (DESIGN.md 3.5, 3.7, 7.2): four maple tiles, a line icon above a two-line label.
+// The question tiles: four maple tiles, a line icon above a two-line label.
 // They rise 12 px and fade in over 220 ms, 40 ms apart. Grown-Up Mode adds an "Ask anything" field;
 // Kid Mode never shows a text field, so no keyboard ever opens for him.
 import { useState } from 'react';

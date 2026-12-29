@@ -23,7 +23,7 @@ function after(fen: string, uci: string): string {
   return c.fen();
 }
 
-describe('the nudge trigger with the real engine (DESIGN.md 8.1)', () => {
+describe('the nudge trigger with the real engine', () => {
   let engine: EngineWorker;
   beforeAll(async () => {
     engine = await nodeEngine('analyst', 32);
@@ -158,7 +158,7 @@ describe('the nudge trigger when the engine is missing (8.1 flow, step 2)', () =
   });
 });
 
-describe('nudge limits (8.1, 7.1)', () => {
+describe('nudge limits', () => {
   const gate = (limits: NudgeLimits = NUDGE_LIMITS_START) => ({ enabled: true, limits });
   const run = (...events: Parameters<typeof nudgeLimitsAfter>[1][]): NudgeLimits =>
     events.reduce((l, e) => nudgeLimitsAfter(l, e), NUDGE_LIMITS_START);

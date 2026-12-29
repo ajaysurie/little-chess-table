@@ -1,4 +1,4 @@
-// The move chooser for levels 1 to 3 (DESIGN.md 8.2, steps 1 to 6). Pure: it reads the scores of the
+// The move chooser for levels 1 to 3. Pure: it reads the scores of the
 // `choose` search and draws from the seeded generator. It never calls an engine.
 import { captureGain } from '../../chess/exchange';
 import { chance, pickWeighted } from '../../chess/rng';
@@ -69,7 +69,7 @@ function onHomeSquare(m: Move): boolean {
 }
 
 /**
- * natural(m) (DESIGN.md 8.2): the product of every factor that applies. `moveNumber` is the full
+ * natural(m): the product of every factor that applies. `moveNumber` is the full
  * move number of the position before the move; "first 10 moves" means 10 or lower.
  */
 export function naturalFactor(m: Move, moveNumber: number, earlyQueen: number): number {
@@ -147,7 +147,7 @@ function pickAvoidingMate(chess: Chess, entries: readonly Entry[], weights: read
 }
 
 /**
- * Picks the opponent's move from the scored lines (DESIGN.md 8.2):
+ * Picks the opponent's move from the scored lines:
  * 1. cost(m) = best score - score(m).
  * 2. Mercy (params.mercy set): a mate in 1 is played with probability `mercy`, else every mate in 1
  *    is set aside this turn; longer mates count as ordinary moves; when lost (best <= -900) the level

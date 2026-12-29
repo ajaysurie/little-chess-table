@@ -1,4 +1,4 @@
-// Choosing an opponent (DESIGN.md 4.4, 8.2): the five tokens with their names, in the quiet zone. The
+// Choosing an opponent: the five tokens with their names, in the quiet zone. The
 // names are the only characters. Moving up or down: after three wins (or losses) in a row the next new
 // game shows the next token beside the current one, "{Fox} would like to play you.", and the player
 // taps either. Nothing changes by itself and no counts are shown.

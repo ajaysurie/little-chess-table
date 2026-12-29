@@ -1,4 +1,4 @@
-// Reply checks (DESIGN.md 7.8). A model reply is used only if every check passes; otherwise the offline
+// Reply checks. A model reply is used only if every check passes; otherwise the offline
 // line is spoken and the child never sees why. The Kid Mode language rules of 7.7 are restated here as
 // code so this file stands alone.
 import type { Mode } from '../types';
@@ -20,7 +20,7 @@ export const LENGTH_LIMITS: Readonly<Record<Mode, LengthLimits>> = {
   grownup: { sentences: 4, words: Number.POSITIVE_INFINITY, wordsPerSentence: Number.POSITIVE_INFINITY },
 };
 
-/** The never-list of DESIGN.md 7.7, each with its everyday forms. */
+/** Words Ollie never says to a child, each with its everyday forms. */
 const NEVER_SAY: ReadonlyArray<readonly [string, RegExp]> = [
   ['blunder', /\bblunder(?:s|ed|ing)?\b/i],
   ['mistake', /\bmistak(?:e|es|en)\b/i],

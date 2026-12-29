@@ -1,4 +1,4 @@
-// A wooden control that feels pressed (DESIGN.md 3.5): on touch it sinks 2px and its outer shadow
+// A wooden control that feels pressed: on touch it sinks 2px and its outer shadow
 // halves in 80 ms, and on release it springs back with a small, soft overshoot. Every press asks for
 // the `press` sound. Disabled is 28% with no pointer events. Kid controls carry `data-kid-target`.
 import { useState } from 'react';

@@ -2,7 +2,7 @@
 // so no API key is needed on the device. If the deployment has no server key (HTTP 404 or 503), the
 // coach quietly falls back to offline lines for the rest of the session.
 import { parseReply } from './checks';
-import { REPLY_SCHEMA, REPLY_SCHEMA_NAME, systemPrompt, userMessage } from './prompt';
+import { userMessage } from './prompt';
 import { LlmCallError, failureForStatus, field, toAdapter } from './types';
 import type { LlmAdapter, LlmCall } from './types';
 
@@ -25,10 +25,7 @@ export const callBuiltin: LlmCall = async (request, _settings, signal) => {
       body: JSON.stringify({
         mode: request.mode,
         tier: request.tier ?? 'tile',
-        instructions: systemPrompt(request.mode, request.tier),
         input: userMessage(request),
-        schema: REPLY_SCHEMA,
-        schemaName: REPLY_SCHEMA_NAME,
       }),
       signal,
     });

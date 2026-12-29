@@ -15,7 +15,7 @@ function fensOf(sans: string[]): string[] {
   return out;
 }
 
-describe('opening names (DESIGN.md 8.6)', () => {
+describe('opening names', () => {
   it('after 1.e4 e5 2.Nf3 Nc6 3.Bc4 it is the Italian Game', () => {
     expect(openingFor(fensOf(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']), table)).toEqual({ eco: 'C50', name: 'Italian Game' });
   });
@@ -50,7 +50,7 @@ describe('opening names (DESIGN.md 8.6)', () => {
   });
 });
 
-describe('opening ideas (Appendix C)', () => {
+describe('opening ideas', () => {
   it('keyed by the family, the part before the colon', () => {
     expect(openingFamily('Italian Game: Two Knights Defense')).toBe('Italian Game');
     expect(openingIdea('Italian Game: Two Knights Defense')).toBe(OPENING_IDEAS['Italian Game']);

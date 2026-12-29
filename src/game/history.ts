@@ -1,5 +1,5 @@
 // The live game as data: the start position, the player's colour and every ply, with pure helpers to
-// play, undo, save as PGN, restore exactly (position, side to move, captured pieces: DESIGN.md 9.4), and
+// play, undo, save as PGN, restore exactly (position, side to move, captured pieces), and
 // read what the board needs (legal targets, check, the result, the captured piles). No React, no engine.
 import { Chess } from '../chess/rules';
 import type { Move } from '../chess/rules';
@@ -23,7 +23,7 @@ export interface Ply {
   /** the piece taken (for en passant, the passed pawn) */
   captured?: PieceCode;
   castled: boolean;
-  /** the opponent left a piece open on purpose (DESIGN.md 8.2) */
+  /** the opponent left a piece open on purpose */
   gift?: boolean;
 }
 
@@ -93,7 +93,7 @@ export function dropPlies(rec: GameRecord, n: number): GameRecord {
 }
 
 /**
- * How many plies a take back removes (DESIGN.md 4.4): the player's last move and the reply to it.
+ * How many plies a take back removes: the player's last move and the reply to it.
  * Zero when the player has not moved yet. Between two people it is always the last move alone.
  */
 export function takeBackCount(rec: GameRecord): number {
@@ -116,14 +116,14 @@ export function toPgn(rec: GameRecord): string {
   return chess.pgn();
 }
 
-/** The saved form of a game (DESIGN.md 9.4). */
+/** The saved form of a game. */
 export function toSaved(rec: GameRecord, extra: Omit<SavedGame, 'pgn' | 'playerColour' | 'opponent' | 'seed'> = {}): SavedGame {
   return { ...extra, pgn: toPgn(rec), playerColour: rec.playerColour, opponent: rec.opponent, seed: rec.seed };
 }
 
 /**
  * Restores a saved game exactly: every ply replayed from its start position. Null when the PGN does not
- * load or a position in it could not be searched (DESIGN.md 9.7: the engine must never see such a FEN).
+ * load or a position in it could not be searched (the engine must never see such a FEN).
  * `giftPly` marks the opponent ply that was a gift.
  */
 export function fromSaved(saved: SavedGame, giftPly?: number | null): GameRecord | null {
@@ -210,7 +210,7 @@ function missingAtStart(chess: Chess, color: Color): PieceCode[] {
 }
 
 /**
- * The two captured piles (DESIGN.md 2.1): pieces the player took and pieces the opponent took, in the
+ * The two captured piles: pieces the player took and pieces the opponent took, in the
  * order they were taken. Pieces already missing from the start position count as taken before the
  * first move, by the other side.
  */

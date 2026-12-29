@@ -2,6 +2,9 @@
 // Calls OpenAI Responses API with gpt-6-luna (reasoning.effort: 'none') using the
 // server's OPENAI_API_KEY so no secret ever lives in the browser. Returns 503 when
 // OPENAI_API_KEY is unset so self-hosted static deployments fall back cleanly offline.
+// The instructions and reply shape are fixed here, never taken from the request, so the endpoint can
+// only be Ollie and not a free general-purpose chatbot on the host's key.
+import { REPLY_SCHEMA, REPLY_SCHEMA_NAME, systemPrompt } from '../src/coach/llm/prompt.js';
 
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
 const TILE_MODEL = process.env.OPENAI_COACH_MODEL?.trim() || 'gpt-6-luna';
@@ -68,23 +71,17 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: 'bad-request' }, 400);
   }
 
-  const { instructions, input, schema, schemaName, tier } = payload;
-  if (
-    typeof instructions !== 'string' ||
-    typeof input !== 'string' ||
-    typeof schemaName !== 'string' ||
-    !schema ||
-    typeof schema !== 'object'
-  ) {
-    return json({ error: 'bad-request' }, 400);
-  }
+  const { input } = payload;
+  if (typeof input !== 'string' || !input.trim()) return json({ error: 'bad-request' }, 400);
+  const mode = payload.mode === 'grownup' ? 'grownup' : 'kid';
+  const tier = payload.tier === 'chat' ? 'chat' : 'tile';
 
   const model = tier === 'chat' ? CHAT_MODEL : TILE_MODEL;
   const upstreamBody = {
     model,
-    instructions: instructions.slice(0, 4000),
+    instructions: systemPrompt(mode, tier),
     input: input.slice(0, 10_000),
-    text: { format: { type: 'json_schema', name: schemaName.slice(0, 64), strict: true, schema } },
+    text: { format: { type: 'json_schema', name: REPLY_SCHEMA_NAME, strict: true, schema: REPLY_SCHEMA } },
     reasoning: { effort: /^gpt-6(?:\.\d+)?-(?:terra|luna)\b/.test(model) ? 'none' : 'low' },
     max_output_tokens: 400,
     store: false,

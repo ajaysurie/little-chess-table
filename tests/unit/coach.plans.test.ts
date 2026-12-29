@@ -24,7 +24,7 @@ function ask(text: string, facts: PositionFacts, mode: Mode = 'kid', extra: Part
 
 const types = (marks: Mark[], type: Mark['type']): Mark[] => marks.filter((m) => m.type === type);
 
-describe('SAFE (DESIGN.md 7.5)', () => {
+describe('SAFE', () => {
   it('E13: the selected knight on g5 is free: danger ring, attack arrow from d8, "in danger"', () => {
     const { plan, line } = ask('is my piece safe', factsFor(E13), 'kid', { selected: 'g5' });
     expect(plan.lineId).toBe('safe.free');

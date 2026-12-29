@@ -1,4 +1,4 @@
-// One spring drives every piece (DESIGN.md 3.7): semi-implicit Euler, unit mass, on one shared
+// One spring drives every piece: semi-implicit Euler, unit mass, on one shared
 // requestAnimationFrame loop. Values are vectors so a position and a lift can share one spring.
 import { motionPrefs } from './motion';
 

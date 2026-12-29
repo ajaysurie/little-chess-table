@@ -24,7 +24,7 @@ function kinds(fen: string, uci: string): string[] {
   return playedMotifs(fen, uci).map((m) => m.kind);
 }
 
-describe('tactic geometry (DESIGN.md 6.6)', () => {
+describe('tactic geometry', () => {
   it('U8: Nc7+ forks the king and the rook', () => {
     const fork = playedMotifs(U8, 'b5c7').find((m) => m.kind === 'fork');
     expect(fork).toMatchObject({ status: 'played', by: 'w', square: 'c7', confirmed: false });
@@ -96,7 +96,7 @@ describe('tactic geometry (DESIGN.md 6.6)', () => {
   });
 });
 
-describe('the engine confirms tactics (6.6)', () => {
+describe('the engine confirms tactics', () => {
   let engine: EngineWorker;
   beforeAll(async () => {
     engine = await nodeEngine('analyst', 32);

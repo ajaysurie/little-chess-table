@@ -1,4 +1,4 @@
-// The Secrets tray (DESIGN.md 8.3): a wooden panel over the rail with six round hollows. A found
+// The Secrets tray: a wooden panel over the rail with six round hollows. A found
 // secret shows its medallion and name; one not yet found is an empty hollow with an inner shadow: no
 // name, no lock, no question mark. Tap a medallion and the board replays that secret. No counts, dates
 // or percentages. Closing the tray returns to the live game.

@@ -89,7 +89,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('voice ranking (DESIGN.md 7.4)', () => {
+describe('voice ranking', () => {
   it('scores Premium, Enhanced or Natural +3, on-device +2, a known name +1', () => {
     expect(voiceScore(voice('Ava (Premium)', 'en-US', true))).toBe(6);
     expect(voiceScore(voice('Samantha', 'en-US', true))).toBe(3);

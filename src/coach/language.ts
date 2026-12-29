@@ -1,4 +1,4 @@
-// How the coach talks (DESIGN.md 7.7), as code. Every coach line and every language-model reply
+// How the coach talks, as code. Every coach line and every language-model reply
 // passes through checkLine before anyone hears it.
 import type { Mode } from './types';
 
@@ -7,7 +7,7 @@ export const LIMITS = {
   grownup: { sentences: 4 },
 } as const;
 
-/** Words the coach never says to the player (DESIGN.md 7.7). */
+/** Words the coach never says to the player. */
 export const NEVER_WORDS = [
   'blunder',
   'mistake',
@@ -80,7 +80,7 @@ export interface LineCheck {
   problems: string[];
 }
 
-/** Checks a line against the limits of its mode (DESIGN.md 7.7). */
+/** Checks a line against the limits of its mode. */
 export function checkLine(text: string, mode: Mode): LineCheck {
   const problems: string[] = [];
   const sentences = splitSentences(text);

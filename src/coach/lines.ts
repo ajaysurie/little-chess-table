@@ -1,4 +1,4 @@
-// Every coach line (DESIGN.md Appendix B, the demo lines of 8.3 and the endgame lines of 8.6),
+// Every coach line, including the demo and endgame lines,
 // the variant picker, and the small wording helpers the plans share.
 import type { MotifKind, SecretKind } from '../chess/types';
 import type { LineId, Mode } from './types';
@@ -17,7 +17,7 @@ interface LineDef {
 export const NO_LINE: LineId = '';
 
 const BASE: Record<string, LineDef> = {
-  // Appendix B
+  // Core answers
   'game.greet': { kid: 'Hello, {name}. Which pieces do you want?', grownup: 'Which side?' },
   'game.greet.friend': { kid: 'Which pieces do you want? I will help your side.', grownup: 'Which side? I will help that side only.' },
   'game.friendWin': { kid: 'Checkmate. {side} wins.', grownup: 'Checkmate. {side} wins.' },
@@ -229,7 +229,7 @@ const BASE: Record<string, LineDef> = {
   'nudge.show.king': { kid: 'See? That would be checkmate.' },
   'nudge.show.stalemate': { kid: 'He is not in check, and he cannot move. That is a draw.' },
   // {secret} carries its own article (see secretPhrase), so "You found a fork." and
-  // "That was en passant." both read as section 8.3 writes them.
+  // "That was en passant." both read as written here.
   'secret.found': { kid: 'You found {secret}.' },
   'secret.seen': { kid: 'That was {secret}. Want to see how it works?' },
   'secret.pawn-close': { kid: 'A pawn is almost there.' },
@@ -262,7 +262,7 @@ const BASE: Record<string, LineDef> = {
   'ladder.up': { kid: '{opp} would like to play you.' },
   'ladder.down': { kid: '{opp} wants a game.' },
 
-  // Section 8.3: the six secret demos. EXPLAIN uses them for its topics too.
+  // The six secret demos. EXPLAIN uses them for its topics too.
   'demo.castling': { kid: 'The king goes two steps. The rook jumps over him.' },
   'demo.enPassant': { kid: 'The pawn ran past. You can catch it, but only right now.' },
   'demo.promotion': { kid: 'A pawn that reaches the end becomes a new piece.' },
@@ -270,7 +270,7 @@ const BASE: Record<string, LineDef> = {
   'demo.pin': { kid: 'This piece cannot move. It is shielding the {behind}.' },
   'demo.discoveredCheck': { kid: 'This piece moved away. The one behind it gives check.' },
 
-  // Section 8.6: endgame ideas, Grown-Up Mode only (Kid Mode gets hints only).
+  // Endgame ideas, Grown-Up Mode only (Kid Mode gets hints only).
   'endgame.box': { grownup: 'Shrink the box, bring your king up, then mate on the edge.' },
   'endgame.passed': { grownup: 'Passed pawn on the {file}-file. Push it with support.' },
   'endgame.passed.theirs': { grownup: 'Passed pawn on the {file}-file. Blockade it.' },
@@ -281,7 +281,7 @@ const BASE: Record<string, LineDef> = {
   'endgame.rook-behind': { grownup: 'Rooks belong behind passed pawns.' },
   'endgame.insufficient': { grownup: 'Neither side can mate. Draw.' },
 
-  // Answers Appendix B has no row for, written in the same voice.
+  // More answers in the same voice.
   'why.none': { kid: '{opp} has not moved yet.', grownup: 'There is no opponent move to explain yet.' },
   'best.move': { grownup: 'Best is {san} ({score}). Line: {line}.' },
   'best.tactic': { grownup: 'Best is {san} ({score}), {tactic}. Line: {line}.' },
@@ -306,7 +306,7 @@ const BASE: Record<string, LineDef> = {
   'position.best.tactic': { grownup: 'Best is {san}, {tactic}.' },
 };
 
-// At level 5 the opponent is Ollie himself, so lines about its moves say "I" (DESIGN.md 7.5, 7.7).
+// At level 5 the opponent is Ollie himself, so lines about its moves say "I".
 // Id `<base>.me` is the first-person kid wording; Grown-Up Mode keeps the base wording.
 const FIRST_PERSON: Record<string, string> = {
   'take.ask': 'I left a piece open. Can you find it?',
@@ -395,7 +395,7 @@ const TERM_GLOSSES: readonly [term: string, where: RegExp, gloss: string][] = [
   ['blockade', /\bblockade it\b/i, 'put a piece right in front of it'],
 ];
 
-/** Grown-Up Mode: the first time a term appears in a session it gets a short gloss (DESIGN.md 7.7). */
+/** Grown-Up Mode: the first time a term appears in a session it gets a short gloss. */
 function glossFirstUse(text: string): string {
   let out = text;
   for (const [term, where, gloss] of TERM_GLOSSES) {
@@ -487,7 +487,7 @@ const TACTIC_TERMS: Record<MotifKind, { term: string; gloss: string }> = {
 
 /**
  * A tactic's name for Grown-Up lines, with its article. The first time a term is used in a
- * session it carries a short gloss in brackets (DESIGN.md 7.7).
+ * session it carries a short gloss in brackets.
  */
 export function tacticPhrase(kind: MotifKind): string {
   const { term, gloss } = TACTIC_TERMS[kind];
@@ -510,7 +510,7 @@ export function formatScore(cp: number): string {
 export type ScoreSide = 'ahead' | 'even' | 'behind';
 
 /**
- * Grown-Up score words (DESIGN.md 7.5): under 0.5 equal, to 1.5 slightly better, to 4 clearly
+ * Grown-Up score words: under 0.5 equal, to 1.5 slightly better, to 4 clearly
  * better, above that winning. The words are from the player's side.
  */
 export function scoreWords(cp: number): { side: ScoreSide; words: string } {

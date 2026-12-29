@@ -1,4 +1,4 @@
-// Layout math (DESIGN.md 2.2). Pure: viewport in, every rectangle the screen needs out.
+// Layout math. Pure: viewport in, every rectangle the screen needs out.
 // All values are CSS pixels. Safe-area insets only ever widen the outer margins.
 
 export interface Rect {

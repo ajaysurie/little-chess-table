@@ -1,5 +1,5 @@
-// Ollie's ears and the Smarter Ollie settings: hold Ask Ollie to talk (DESIGN.md 7.3), the voice list and
-// sample, and the language model's Test button (7.8).
+// Ollie's ears and the Smarter Ollie settings: hold Ask Ollie to talk, the voice list and
+// sample, and the language model's Test button.
 import { create } from 'zustand';
 import { playSound, setMicOpen } from '../audio/sound';
 import { coachSpeaker, useCoach } from '../coach/coachStore';
@@ -122,7 +122,7 @@ function onVoice(patch: { listen?: boolean; voiceURI?: string; rate?: number }):
   if (patch.voiceURI !== undefined) coachSpeaker().setVoice(patch.voiceURI);
   if (patch.rate !== undefined) coachSpeaker().setRate(patch.rate);
   if (patch.listen === true) {
-    // the one-second test listen makes the browser ask the grown-up for the microphone (7.3)
+    // the one-second test listen makes the browser ask the grown-up for the microphone
     void testListen({ lang: g.saved.voice.lang }).then((r) => {
       if (r === 'ready') useCoach.setState({ mic: 'ready' });
       else {

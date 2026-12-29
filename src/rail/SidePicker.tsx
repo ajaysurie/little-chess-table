@@ -1,4 +1,4 @@
-// Starting a game (DESIGN.md 4.4): "Which pieces do you want?" A light king and a dark king stand on
+// Starting a game: "Which pieces do you want?" A light king and a dark king stand on
 // two cream plinths; tap one. Also offers an optional "Learn an opening" picker for 6 classic openings.
 import { useState } from 'react';
 import type { Color } from '../chess/types';

@@ -1,4 +1,4 @@
-// The whisper bar (DESIGN.md 8.6), Grown-Up Mode only: a 7 px walnut strip 13 px left of the frame, as
+// The whisper bar, Grown-Up Mode only: a 7 px walnut strip 13 px left of the frame, as
 // tall as the squares, with a maple fill rising from the bottom to show the player's share. It moves
 // on a slow spring (about 900 ms) and only when a deep search finishes. No number at rest; a tap shows
 // the score in pawns ("+0.3") in a small tag for 2 seconds.

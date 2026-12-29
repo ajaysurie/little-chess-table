@@ -31,7 +31,7 @@ function expectWellFormed(d: DemoScript | null): DemoScript {
   expect(demo.steps[0].dim).toBe(true);
   expect(demo.steps.at(-1)).toMatchObject({ dim: false, marks: [] });
   for (const step of demo.steps) {
-    // never more than two arrows on the board at once (DESIGN.md 3.6)
+    // never more than two arrows on the board at once
     expect(step.marks.filter((m) => m.type === 'arrow-attack' || m.type === 'arrow-idea').length).toBeLessThanOrEqual(2);
   }
   const line = renderLine(demo.lineId, 'kid', demo.slots);
@@ -39,7 +39,7 @@ function expectWellFormed(d: DemoScript | null): DemoScript {
   return demo;
 }
 
-describe('secret demos (DESIGN.md 8.3)', () => {
+describe('secret demos', () => {
   it('castling: the ghost king slides two squares, then the ghost rook jumps over him', () => {
     const d = expectWellFormed(demoScript('castling', U6, 'e1g1'));
     expect(d.lineId).toBe('demo.castling');

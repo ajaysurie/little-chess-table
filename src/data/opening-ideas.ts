@@ -1,4 +1,4 @@
-// One idea line per opening family for Grown-Up Mode, offline (DESIGN.md Appendix C). The family is the
+// One idea line per opening family for Grown-Up Mode, offline. The family is the
 // part of the table's name before the colon. Families not listed, such as "Queen's Pawn Game", get no line.
 
 const KINGS_GAMBIT =

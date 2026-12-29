@@ -1,5 +1,5 @@
 // Builds src/data/openings.json from the lichess chess-openings TSV files at a pinned commit
-// (DESIGN.md 8.6, licence CC0-1.0). Each row's moves are replayed with chess.js, the same library the app
+// (licence CC0-1.0). Each row's moves are replayed with chess.js, the same library the app
 // uses, so the keys match the app's own FENs. The app never fetches this data at runtime.
 //
 //   npx tsx scripts/build-openings.ts

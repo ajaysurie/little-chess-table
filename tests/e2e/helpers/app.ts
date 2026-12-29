@@ -1,4 +1,4 @@
-// Drives the built app through the test hooks of DESIGN.md 9.5 and real pointer input.
+// Drives the built app through the test hooks and real pointer input.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Locator, Page, TestInfo } from '@playwright/test';

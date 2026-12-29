@@ -13,7 +13,7 @@ import {
 
 beforeEach(() => resetLineState());
 
-describe('renderLine (Appendix B)', () => {
+describe('renderLine', () => {
   it('fills slots, including {name} from the app', () => {
     expect(renderLine('game.greet', 'kid', { name: 'Alex' })).toBe('Hello, Alex. Which pieces do you want?');
     expect(renderLine('game.greet', 'kid', { name: '' })).toBe('Hello. Which pieces do you want?');
@@ -67,7 +67,7 @@ describe('renderLine (Appendix B)', () => {
 
   it('has the endgame lines of 8.6 in Grown-Up Mode only', () => {
     expect(renderLine('endgame.box', 'grownup')).toBe('Shrink the box, bring your king up, then mate on the edge.');
-    // the first use of a term in a session carries its gloss (DESIGN.md 7.7)
+    // the first use of a term in a session carries its gloss
     expect(renderLine('endgame.passed', 'grownup', { file: 'e' })).toBe(
       'Passed pawn (no enemy pawn can block or take it) on the e-file. Push it with support.',
     );
@@ -95,7 +95,7 @@ describe('renderLine (Appendix B)', () => {
     expect(renderLine('why.improved-piece', 'kid', { opp: 'Black' })).toContain('no threat');
   });
 
-  it('words the secrets the way section 8.3 does', () => {
+  it('words the secrets the same way everywhere', () => {
     expect(renderLine('secret.found', 'kid', { secret: secretPhrase('fork') })).toBe('You found a fork.');
     expect(renderLine('secret.seen', 'kid', { secret: secretPhrase('enPassant') })).toBe(
       'That was en passant. Want to see how it works?',

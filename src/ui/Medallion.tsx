@@ -1,4 +1,4 @@
-// The discovery medallion (DESIGN.md 3.8): the round wooden face with the brass star and crown, cut
+// The discovery medallion: the round wooden face with the brass star and crown, cut
 // out of its cream photo with a circle. If the artwork fails it becomes a plain brass disc.
 import type { CSSProperties } from 'react';
 import { MEDALLION_SOURCES, medallionBackground, useArtwork } from './artwork';
@@ -15,7 +15,7 @@ export function Medallion({ size, className, style }: { size: number; className?
   );
 }
 
-/** The back of a medallion lying face down: turned wood with a rim, no star, no words (8.3). */
+/** The back of a medallion lying face down: turned wood with a rim, no star, no words. */
 export function MedallionBack({ size }: { size: number }) {
   return <span className="medallion-back" aria-hidden="true" style={{ width: size, height: size }} />;
 }

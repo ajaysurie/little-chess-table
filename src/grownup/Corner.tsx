@@ -1,4 +1,4 @@
-// The Grown-Up corner (DESIGN.md 8.5, 7.3, 7.4, 7.8, 9.4, Appendix D). A wooden panel that slides over
+// The Grown-Up corner. A wooden panel that slides over
 // the rail while the board stays visible; it closes with the knob or a tap on the board. Every value
 // is controlled: the corner shows what it is given and reports each change.
 import { useEffect, useState } from 'react';
@@ -353,11 +353,16 @@ export function Corner(p: CornerProps) {
 
           <Section title="About">
             <p className="note">Little Chess Table, version {p.version}</p>
+            <p className="note">
+              Free software under GPL-3.0. Source:{' '}
+              <a href="https://github.com/ajaysurie/little-chess-table" target="_blank" rel="noreferrer">
+                github.com/ajaysurie/little-chess-table
+              </a>
+            </p>
             <ul className="licences">
               <li>
                 <strong>Stockfish 19</strong>, GPL-3.0. Stockfish is free software: you can share and change it under the GNU General Public
-                License, version 3, as published by the Free Software Foundation. It comes with no warranty. If this app is shared beyond the
-                family, its source goes with it.
+                License, version 3, as published by the Free Software Foundation. It comes with no warranty.
               </li>
               <li>
                 <strong>chess.js</strong>, BSD-2-Clause.

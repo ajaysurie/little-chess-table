@@ -1,4 +1,4 @@
-// Line icons (DESIGN.md 3.5): single-weight drawings in ink with round ends. No emoji.
+// Line icons: single-weight drawings in ink with round ends. No emoji.
 // Drawn in a 24-unit box; `stroke` is given in CSS pixels so every size keeps the weight the spec names
 // (tiles 2.1 at 34, shelf 2.3 at 28).
 import type { ReactNode } from 'react';

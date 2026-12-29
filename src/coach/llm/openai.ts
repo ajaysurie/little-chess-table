@@ -1,4 +1,4 @@
-// OpenAI adapter (DESIGN.md 7.8). Checked on 2026-12-10 against developers.openai.com (through Context7) and
+// OpenAI adapter. Checked on 2026-12-10 against developers.openai.com (through Context7) and
 // a live CORS preflight:
 // - Endpoint: POST https://api.openai.com/v1/responses, the Responses API (OpenAI's API for new work; Chat
 //   Completions still exists). Key in `Authorization: Bearer`. Structured output through

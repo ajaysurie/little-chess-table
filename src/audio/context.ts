@@ -1,4 +1,4 @@
-// The audio graph of DESIGN.md 5.1, started by the first touch (9.7, trap 1):
+// The audio graph, started by the first touch:
 //
 //   sound nodes -> sfx gain (volume) -> master gain 0.9 -> compressor -> destination
 import { mulberry32 } from '../chess/rng';

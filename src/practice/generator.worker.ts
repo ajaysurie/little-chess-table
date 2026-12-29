@@ -1,4 +1,4 @@
-// Practice generator worker (DESIGN.md 8.4). Answers each {id, seed, type, tier} request with a
+// Practice generator worker. Answers each {id, seed, type, tier} request with a
 // rule-checked candidate, or null after 600 tries. There is no engine in here: the main thread runs
 // the engine checks through the analyst's puzzle profile.
 //

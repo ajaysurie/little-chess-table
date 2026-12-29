@@ -43,7 +43,7 @@ function nudgeFromSeed(seed: number): NudgeSample {
   return { fenBefore: p.fen, move: bad.from + bad.to, victim: bad.to };
 }
 
-describe('tiers (DESIGN.md 8.4 Progress)', () => {
+describe('tiers', () => {
   it('starts every type at tier 1', () => {
     for (const type of PRACTICE_TYPES) expect(tierOf(emptyRecord(), type)).toBe(1);
   });

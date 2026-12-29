@@ -16,7 +16,7 @@ function after(fen: string, uci: string): string {
   return c.fen();
 }
 
-describe('position facts without the engine (DESIGN.md 6.5)', () => {
+describe('position facts without the engine', () => {
   it('U3: nothing in danger yet, the queen guards the attacked bishop', () => {
     const f = buildPositionFacts({ fen: U3, player: 'w' });
     expect(f).toMatchObject({ fen: U3, player: 'w', turn: 'w', moveNumber: 1, inCheck: false, myDanger: [], alternatives: [] });

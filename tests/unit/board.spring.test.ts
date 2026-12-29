@@ -27,7 +27,7 @@ function peakOvershoot(cfg: SpringConfig, dist: number): number {
 
 afterEach(() => setFastMotion(false));
 
-describe('spring timings (DESIGN.md 3.7), one square of 91px', () => {
+describe('spring timings, one square of 91px', () => {
   it('drop on a legal square lands in about 180 ms', () => {
     expect(landingMs(SPRINGS.drop, 91)).toBeGreaterThan(110);
     expect(landingMs(SPRINGS.drop, 91)).toBeLessThan(220);

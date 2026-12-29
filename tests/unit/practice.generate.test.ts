@@ -19,7 +19,7 @@ function pieces(fen: string): [Square, string][] {
 const distance = (a: Square, b: Square): number =>
   Math.max(Math.abs(fileIndex(a) - fileIndex(b)), Math.abs(rankIndex(a) - rankIndex(b)));
 
-/** The recipe of DESIGN.md 8.4, read back from the FEN. */
+/** The recipe, read back from the FEN. */
 function followsRecipe(p: PracticePosition): string | null {
   if (p.fen.split(' ')[1] !== 'w') return 'not white to move';
   const all = pieces(p.fen);
@@ -81,7 +81,7 @@ function meetsTypeRules(p: PracticePosition): string | null {
   return null;
 }
 
-/** Attackers of `victim` (owned by `owner`) must fit the tier (DESIGN.md 8.4 tiers). */
+/** Attackers of `victim` (owned by `owner`) must fit the tier. */
 function tierBreak(fen: string, victim: Square, owner: 'w' | 'b', tier: Tier, type: PracticeType): string | null {
   const attackerToMove = owner === 'w' ? load(flipTurn(fen)!) : load(fen);
   const caps = capturesOnto(attackerToMove, victim);

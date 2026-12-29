@@ -1,4 +1,4 @@
-// The promotion picker (DESIGN.md 4.3): four pieces in a column that starts on the promotion square
+// The promotion picker: four pieces in a column that starts on the promotion square
 // and runs back toward the player, each on a cream disc 0.92 S across, in the order queen, knight,
 // rook, bishop. The rest of the board dims to 60%. A tap elsewhere puts the pawn back.
 import type { Color, Square } from '../chess/types';

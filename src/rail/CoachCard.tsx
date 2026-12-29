@@ -1,4 +1,4 @@
-// The coach card (DESIGN.md 2.1, 3.5, 3.7, 7.1): one place for all of Ollie's words. At rest it shows
+// The coach card: one place for all of Ollie's words. At rest it shows
 // only the owl. When Ollie speaks, the line appears under him and the card grows upward on a spring
 // (k 300, c 30) while the line fades in over 160 ms. In portrait the card spans the board: the owl on
 // the left, the line (and the quiet zone's content) on the right above the Ask button.
@@ -19,7 +19,7 @@ import { SidePicker } from './SidePicker';
 import type { SidePickerProps } from './SidePicker';
 
 export interface FollowUp {
-  /** "Show me" after a question, "Tell me more" in Grown-Up Mode (7.2). Never more than one */
+  /** "Show me" after a question, "Tell me more" in Grown-Up Mode. Never more than one */
   label: string;
   onPress(): void;
 }

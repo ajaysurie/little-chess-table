@@ -1,4 +1,4 @@
-// Every coach mark (DESIGN.md 3.6) as SVG in two layers: one under the pieces (tints, glow, rings,
+// Every coach mark as SVG in two layers: one under the pieces (tints, glow, rings,
 // dots, focus, box, legal dots) and one over them (guard lines, arrows, trail, step numbers, the
 // shimmer's gleam). Sizes are fractions of S. Every coach mark has a cream casing and a soft shadow.
 import type { Color, Square } from '../chess/types';
@@ -90,7 +90,7 @@ export function MarkDefsSvg({ ids, S }: { ids: MarkDefs; S: number }) {
 
 const ARROWS: MarkType[] = ['arrow-idea', 'arrow-attack'];
 
-/** At most 3 danger rings, 2 arrows, 4 guard lines and 8 dots at once (3.6). */
+/** At most 3 danger rings, 2 arrows, 4 guard lines and 8 dots at once. */
 export function limitMarks(marks: readonly Mark[]): Mark[] {
   const counts = { danger: 0, arrow: 0, guard: 0, dot: 0 };
   const out: Mark[] = [];

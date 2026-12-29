@@ -1,10 +1,10 @@
-// Types for the optional language model (DESIGN.md 7.8), plus the small plumbing every adapter shares.
+// Types for the optional language model, plus the small plumbing every adapter shares.
 // Off by default: the offline coach never needs any of this.
 import type { Mode } from '../types';
 
 export type LlmProvider = 'none' | 'builtin' | 'anthropic' | 'openai' | 'gemini' | 'custom';
 
-/** What the Grown-Up corner stores under `llm` in `sct.v1` (DESIGN.md 9.4). */
+/** What the Grown-Up corner stores under `llm` in `sct.v1`. */
 export interface LlmSettings {
   provider: LlmProvider;
   /** sent only to the chosen provider */

@@ -1,4 +1,4 @@
-// UCI line parser and score conversion (DESIGN.md 6.2).
+// UCI line parser and score conversion.
 import type { UciOption } from './types';
 
 export interface InfoLine {

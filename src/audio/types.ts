@@ -1,6 +1,6 @@
 import type { PieceSymbol } from '../chess/types';
 
-/** Every sound in DESIGN.md 5.3. There is no error sound. */
+/** Every sound. There is no error sound. */
 export type SoundName =
   | 'pickup'
   | 'clack'

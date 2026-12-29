@@ -1,4 +1,4 @@
-// The quiet zone (DESIGN.md 2.1, 8.2 to 8.6): nothing at rest in Kid Mode. Everything temporary
+// The quiet zone: nothing at rest in Kid Mode. Everything temporary
 // appears here so the board is never covered: the question tiles, the face-down medallion, the
 // opponent picker and the ladder offer, a place for the secret badge, and in Grown-Up Mode the opening
 // and the moves. Landscape: the column between the opponent row and Ollie's card. Portrait: the card
